@@ -13,5 +13,22 @@ describe('splitWhenever', function() {
     eq(R.splitWhenever(R.equals(1), [1, 2, 3]), [[2, 3]]);
     eq(R.splitWhenever(R.equals(4), [1, 2, 3]), [[1, 2, 3]]);
   });
+
+  it('passes the original position to a predicate wrapped with addIndex', function() {
+    var splitIndexed = R.addIndex(R.splitWhenever);
+    eq(splitIndexed(function(_, index) { return index === 2; }, ['a', 'b', 'c', 'd']), [['a', 'b'], ['d']]);
+  });
+
+  it('tests each element once in input order', function() {
+    var list = [0, 1, 2, 0, 0, 3, 0];
+    var seen = [];
+    var chunks = R.splitWhenever(function(value) {
+      seen.push(value);
+      return value === 0;
+    }, list);
+
+    eq(chunks, [[1, 2], [3]]);
+    eq(seen, list);
+  });
 });
 
