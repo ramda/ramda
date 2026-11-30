@@ -1,6 +1,7 @@
 import _curryN from './internal/_curryN.js';
 /**
  * Splits an array into slices on every occurrence of a value.
+ * The predicate is called once per element, in input order.
  *
  * @func
  * @memberOf R
@@ -17,14 +18,17 @@ import _curryN from './internal/_curryN.js';
 var splitWhenever = _curryN(2, [], function splitWhenever(pred, list) {
   var acc = [];
   var curr = [];
-  for (var i = 0;i < list.length;i = i + 1) {
-    if (!pred(list[i])) {
-      curr.push(list[i]);
-    }
-    if ((i < list.length - 1 && pred(list[i + 1]) || i === list.length - 1) && curr.length > 0) {
+  for (var i = 0; i < list.length; i += 1) {
+    var value = list[i];
+    if (!pred(value)) {
+      curr.push(value);
+    } else if (curr.length > 0) {
       acc.push(curr);
       curr = [];
     }
+  }
+  if (curr.length > 0) {
+    acc.push(curr);
   }
   return acc;
 });
