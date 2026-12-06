@@ -11,7 +11,7 @@ import _curry2 from './internal/_curry2.js';
  * @sig [(a, a) -> Number] -> [a] -> [a]
  * @param {Array} functions A list of comparator functions.
  * @param {Array} list The list to sort.
- * @return {Array} A new list sorted according to the comarator functions.
+ * @return {Array} A new list sorted according to the comparator functions.
  * @see R.ascend, R.descend
  * @example
  *
