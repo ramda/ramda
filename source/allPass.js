@@ -13,6 +13,11 @@ import reduce from './reduce.js';
  * The function returned is a curried function whose arity matches that of the
  * highest-arity predicate.
  *
+ * Supply the predicates to `allPass` first, then pass the arguments to the
+ * returned function. To check whether every element of a list satisfies a
+ * single predicate, use [`all`](#all). To check each element against multiple
+ * predicates, use `all` with the combined predicate returned by `allPass`.
+ *
  * @func
  * @memberOf R
  * @since v0.9.0
@@ -20,7 +25,7 @@ import reduce from './reduce.js';
  * @sig [(*... -> Boolean)] -> (*... -> Boolean)
  * @param {Array} predicates An array of predicates to check
  * @return {Function} The combined predicate
- * @see R.anyPass, R.both
+ * @see R.all, R.anyPass, R.both
  * @example
  *
  *      const isQueen = R.propEq('Q', 'rank');
@@ -29,6 +34,9 @@ import reduce from './reduce.js';
  *
  *      isQueenOfSpades({rank: 'Q', suit: '♣︎'}); //=> false
  *      isQueenOfSpades({rank: 'Q', suit: '♠︎'}); //=> true
+ *
+ *      const allAreQueensOfSpades = R.all(isQueenOfSpades);
+ *      allAreQueensOfSpades([{rank: 'Q', suit: '♠︎'}, {rank: 'Q', suit: '♣︎'}]); //=> false
  */
 var allPass = _curry1(function allPass(preds) {
   return curryN(reduce(max, 0, pluck('length', preds)), function() {
