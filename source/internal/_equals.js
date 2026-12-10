@@ -150,6 +150,18 @@ export default function _equals(a, b, stackA, stackB) {
     case 'Float64Array':
     case 'ArrayBuffer':
       break;
+    case 'DataView':
+      if (a.byteLength !== b.byteLength) {
+        return false;
+      }
+      var i = 0;
+      while (i < a.byteLength) {
+        if (a.getUint8(i) !== b.getUint8(i)) {
+          return false;
+        }
+        i += 1;
+      }
+      break;
     default:
       // Values of other types are only equal if identical.
       return false;

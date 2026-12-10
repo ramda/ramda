@@ -220,6 +220,35 @@ describe('equals', function() {
     });
   }
 
+  if (typeof DataView !== 'undefined') {
+    it('compares DataView objects by value', function() {
+      var dv1 = new DataView(new Uint8Array([1, 2, 3]).buffer);
+      var dv2 = new DataView(new Uint8Array([1, 2, 3]).buffer);
+      var dv3 = new DataView(new Uint8Array([1, 2, 4]).buffer);
+      var dv4 = new DataView(new Uint8Array([1, 2]).buffer);
+      eq(R.equals(dv1, dv2), true);
+      eq(R.equals(dv1, dv3), false);
+      eq(R.equals(dv1, dv4), false);
+      // the same bytes at a different byteOffset, over a different buffer
+      var buf = new ArrayBuffer(6);
+      new Uint8Array(buf).set([9, 1, 2, 3, 9, 9]);
+      var dv5 = new DataView(buf, 1, 3);
+      eq(R.equals(dv1, dv5), true);
+      // a DataView is not a typed array
+      eq(R.equals(dv1, new Uint8Array([1, 2, 3])), false);
+      // custom properties are still compared
+      var dv6 = new DataView(new Uint8Array([1, 2, 3]).buffer);
+      dv6.x = 0;
+      eq(R.equals(dv1, dv6), false);
+      // nested in arrays and objects
+      eq(R.equals([dv1], [dv2]), true);
+      eq(R.equals({v: dv1}, {v: dv2}), true);
+      eq(R.equals({v: dv1}, {v: dv3}), false);
+      // uniq deduplicates value-equal DataViews
+      eq(R.uniq([dv1, dv2, dv3]).length, 2);
+    });
+  }
+
   if (typeof Promise !== 'undefined') {
     it('compares Promise objects by identity', function() {
       var p = Promise.resolve(42);
