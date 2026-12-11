@@ -39,6 +39,10 @@ describe('modify', function() {
     eq(R.modify(1, R.add(1), object), expected);
   });
 
+  it('handles negative indexes from end of array', function() {
+    eq(R.modify(-1, R.add(1), [100, 1400]), [100, 1401]);
+  });
+
   it('ignores transformations if the input value is not Array and Object', function() {
     eq(R.modify('a', R.add(1), 42), 42);
     eq(R.modify('a', R.add(1), undefined), undefined);
