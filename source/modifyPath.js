@@ -1,5 +1,6 @@
 import _curry3 from './internal/_curry3.js';
 import _isArray from './internal/_isArray.js';
+import _isInteger from './internal/_isInteger.js';
 import _isObject from './internal/_isObject.js';
 import _has from './internal/_has.js';
 import _assoc from './internal/_assoc.js';
@@ -42,6 +43,9 @@ var modifyPath = _curry3(function modifyPath(path, fn, object) {
   }
 
   var idx = path[0];
+  if (_isInteger(idx) && _isArray(object) && idx < 0) {
+    idx = object.length + idx;
+  }
   if (!_has(idx, object)) {
     return object;
   }
