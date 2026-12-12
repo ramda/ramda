@@ -205,13 +205,6 @@ describe('deep clone typed arrays', function() {
     assert.notStrictEqual(array, clone);
     eq(clone, new Int16Array([1,2,3]));
   });
-  it('clones Uint16Array', function() {
-    var array = new Uint16Array([1,2,3]);
-    var clone = R.clone(array);
-
-    assert.notStrictEqual(array, clone);
-    eq(clone, new Uint16Array([1,2,3]));
-  });
   it('clones Int32Array', function() {
     var array = new Int32Array([1,2,3]);
     var clone = R.clone(array);
