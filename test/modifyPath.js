@@ -5,6 +5,19 @@ var eq = require('./shared/eq.js');
 
 
 describe('modifyPath', function() {
+  it('applies the transformation to an existing symbol-keyed value', function() {
+    var key = Symbol('count');
+    var object = {nested: {[key]: 2}};
+    var seen;
+    var created = R.modifyPath(['nested', key], function(value) {
+      seen = value;
+      return value + 1;
+    }, object);
+    assert.strictEqual(seen, 2);
+    assert.strictEqual(created.nested[key], 3);
+    assert.strictEqual(object.nested[key], 2);
+  });
+
   it('creates a new object by applying the `transformation` function to the given `properties` of the `object`', function() {
     var object   = {a: 'Tomato', b: { c: { d: [100, 101, 102] } }, e: { f: 'g', h: [1, 2, 3]  }};
     var expected = {a: 'Tomato', b: { c: { d: [100, 102, 102] } }, e: { f: 'g', h: [1, 2, 3] }};
