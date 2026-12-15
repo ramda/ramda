@@ -41,6 +41,30 @@ describe('isEmpty', function() {
     eq(R.isEmpty((function() { return arguments; })(0)), false);
   });
 
+  it('checks the length of a NodeList', function() {
+    var nodeList = Object.defineProperty({length: 0}, Symbol.toStringTag, {value: 'NodeList'});
+
+    eq(R.isEmpty(nodeList), true);
+    eq(R.isNotEmpty(nodeList), false);
+
+    nodeList.length = 1;
+    eq(R.isEmpty(nodeList), false);
+    eq(R.isNotEmpty(nodeList), true);
+  });
+
+  it('returns false for an ordinary object with a zero length', function() {
+    eq(R.isEmpty({length: 0}), false);
+  });
+
+  it('uses custom empty values before checking NodeList length', function() {
+    var nodeList = Object.defineProperty({length: 1}, Symbol.toStringTag, {value: 'NodeList'});
+    nodeList.empty = function() { return nodeList; };
+    eq(R.isEmpty(nodeList), true);
+
+    nodeList['fantasy-land/empty'] = function() { return {}; };
+    eq(R.isEmpty(nodeList), false);
+  });
+
   it('returns false for every other value', function() {
     eq(R.isEmpty(0), false);
     eq(R.isEmpty(NaN), false);
