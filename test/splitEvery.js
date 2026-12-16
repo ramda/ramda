@@ -21,11 +21,15 @@ describe('splitEvery', function() {
     eq(R.splitEvery(3, ''), []);
   });
 
-  it('throws if first argument is not positive', function() {
+  it('throws if first argument is not a positive integer', function() {
     var test = function(err) {
       return err.constructor === Error &&
              err.message === 'First argument to splitEvery must be a positive integer';
     };
+    assert.throws(function() { R.splitEvery(1.5, [1, 2, 3]); }, test);
+    assert.throws(function() { R.splitEvery(NaN, 'abcd'); }, test);
+    assert.throws(function() { R.splitEvery(Infinity, [1, 2]); }, test);
+    assert.throws(function() { R.splitEvery('2', 'abcdef'); }, test);
     assert.throws(function() { R.splitEvery(0, []); }, test);
     assert.throws(function() { R.splitEvery(0, ''); }, test);
     assert.throws(function() { R.splitEvery(-1, []); }, test);
