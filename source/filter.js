@@ -14,7 +14,9 @@ import keys from './keys.js';
  * given predicate. Filterable objects include plain objects, Maps, or any object
  * that has a filter method such as `Array`.
  *
- * Dispatches to the `filter` method of the second argument, if present.
+ * Ramda filters arrays directly, without calling `Array.prototype.filter`.
+ * For non-arrays, dispatches to `fantasy-land/filter` or `filter`, in that
+ * order, if present.
  *
  * Acts as a transducer if a transformer is given in list position.
  *
