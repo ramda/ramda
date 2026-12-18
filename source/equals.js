@@ -9,6 +9,9 @@ import _equals from './internal/_equals.js';
  * Dispatches symmetrically to the `equals` methods of both arguments, if
  * present.
  *
+ * DOM NodeLists are equivalent when they contain the same nodes in the same
+ * order.
+ *
  * @func
  * @memberOf R
  * @since v0.15.0

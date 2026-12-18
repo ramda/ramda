@@ -99,6 +99,40 @@ describe('equals', function() {
     eq(R.equals(c, a), false);
   });
 
+  describe('NodeList', function() {
+    function nodeList(nodes) {
+      var list = {length: nodes.length};
+      for (var index = 0; index < nodes.length; index += 1) {
+        list[index] = nodes[index];
+      }
+      return Object.defineProperty(list, Symbol.toStringTag, {value: 'NodeList'});
+    }
+
+    it('considers separate empty lists equal', function() {
+      eq(R.equals(nodeList([]), nodeList([])), true);
+      eq(R.equals(nodeList([]), []), false);
+    });
+
+    it('compares the same nodes in the same order', function() {
+      var first = {id: 'first'};
+      var second = {id: 'second'};
+      var list = nodeList([first, second]);
+
+      eq(R.equals(list, nodeList([first, second])), true);
+      eq(R.equals(list, nodeList([second, first])), false);
+      eq(R.equals(list, nodeList([{id: 'first'}, second])), false);
+      eq(R.equals(list, nodeList([first])), false);
+    });
+
+    it('uses custom equality methods first', function() {
+      var left = nodeList([]);
+      var right = nodeList([]);
+      left.equals = right.equals = function() { return false; };
+
+      eq(R.equals(left, right), false);
+    });
+  });
+
   it('considers equivalent Error objects equal', function() {
     eq(R.equals(new Error('XXX'), new Error('XXX')), true);
     eq(R.equals(new Error('XXX'), new Error('YYY')), false);
