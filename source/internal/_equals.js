@@ -114,6 +114,9 @@ export default function _equals(a, b, stackA, stackB) {
     if (stackA[idx] === a) {
       return stackB[idx] === b;
     }
+    if (stackB[idx] === b) {
+      return false;
+    }
     idx -= 1;
   }
 
@@ -176,7 +179,7 @@ export default function _equals(a, b, stackA, stackB) {
   idx = keysA.length - 1;
   while (idx >= 0) {
     var key = keysA[idx];
-    if (!(_has(key, b) && _equals(b[key], a[key], extendedStackA, extendedStackB))) {
+    if (!(_has(key, b) && _equals(a[key], b[key], extendedStackA, extendedStackB))) {
       return false;
     }
     idx -= 1;
