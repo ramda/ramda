@@ -31,6 +31,24 @@ describe('traverse', function() {
     eq(R.traverse(Id, R.map(R.add(10)), [Id(3), Id(4), Id(5)]), Id([13, 14, 15]));
   });
 
+  it('keeps the of receiver when traversing an array', function() {
+    const typeRep = {
+      wrap: Id,
+      of(value) { return this.wrap(value); }
+    };
+
+    eq(R.traverse(typeRep, Id, [1, 2]), Id([1, 2]));
+  });
+
+  it('keeps the fantasy-land/of receiver when dispatching to traverse', function() {
+    const typeRep = {
+      wrap: Id,
+      ['fantasy-land/of'](value) { return this.wrap(value); }
+    };
+
+    eq(R.traverse(typeRep, Id, Nothing), Id(Nothing));
+  });
+
   it('traverses left to right', function() {
     eq(R.traverse(ofEither, R.identity, [Right(1), Right(2)]), Right([1, 2]));
     eq(R.traverse(ofEither, R.identity, [Right(1), Left('XXX')]), Left('XXX'));
