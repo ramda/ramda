@@ -38,6 +38,18 @@ describe('modifyPath', function() {
     eq(object, expected);
   });
 
+  it('handles negative indexes from end of array', function() {
+    eq(R.modifyPath([-1], R.add(1), [1, 2, 3]), [1, 2, 4]);
+    eq(R.modifyPath(['a', -1], R.add(1), {a: [1, 2, 3]}), {a: [1, 2, 4]});
+    eq(R.modifyPath([-1, 'a'], R.add(1), [{a: 1}, {a: 2}]), [{a: 1}, {a: 3}]);
+  });
+
+  it('returns the original object if a negative index is out of bounds', function() {
+    var object = [1, 2, 3];
+    assert.strictEqual(R.modifyPath([-4], R.add(1), object), object);
+    assert.strictEqual(R.modifyPath([-4, 'a'], R.add(1), object), object);
+  });
+
   it('throws error for non-function transformations', function() {
     var object   = {a: 'Tomato', b: { c: { d: [100, 101, 102] } }, e: { f: 'g', h: [1, 2, 3]  }};
     assert.throws(
