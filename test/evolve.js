@@ -53,6 +53,16 @@ describe('evolve', function() {
     eq(R.evolve(transf, object), expected);
   });
 
+  it('preserves trailing holes when evolving an array', function() {
+    var input = new Array(3);
+    input[0] = 1;
+    var result = R.evolve([R.inc, R.inc], input);
+    eq(result.length, 3);
+    eq(result[0], 2);
+    eq(1 in result, false);
+    eq(2 in result, false);
+  });
+
   it('ignores transformations if the input value is not Array and Object', function() {
     var transf   = { a: R.add(1) };
     eq(R.evolve(transf, 42), 42);
