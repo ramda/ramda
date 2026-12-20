@@ -3,6 +3,8 @@ set -e
 
 node ./scripts/beforePublish.js
 git add README.md
+git add LICENSE.txt
+git add package-lock.json
 
 for filename in $(find source -maxdepth 1 -name "*.js" | xargs grep --files-without-match "@since v") ; do
   cp -- $filename{,.tmp}

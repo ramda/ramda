@@ -28,3 +28,13 @@ var new_license_content = license_content.replace(
   }
 );
 fs.writeFileSync(license_path, new_license_content, { encoding: 'utf8' });
+
+// keep ramda version in package-lock.json synced with version being published
+var lockfile_path = path.resolve('./package-lock.json');
+
+var lockfile = JSON.parse(fs.readFileSync(lockfile_path, 'utf8'));
+lockfile.version = version;
+if (lockfile.packages && lockfile.packages['']) {
+  lockfile.packages[''].version = version;
+}
+fs.writeFileSync(lockfile_path, JSON.stringify(lockfile, null, 2) + '\n', { encoding: 'utf8' });
