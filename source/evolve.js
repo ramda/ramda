@@ -31,10 +31,11 @@ import _isObject from './internal/_isObject.js';
  *      R.evolve(transformations, tomato); //=> {firstName: 'Tomato', data: {elapsed: 101, remaining: 1399}, id:123}
  */
 var evolve = _curry2(function evolve(transformations, object) {
-  if (!_isObject(object) && !_isArray(object)) {
+  var isArray = _isArray(object);
+  if (!isArray && !_isObject(object)) {
     return object;
   }
-  var result = object instanceof Array ? [] : {};
+  var result = isArray ? new Array(object.length) : {};
   var transformation, key, type;
   for (key in object) {
     transformation = transformations[key];
