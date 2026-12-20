@@ -7,6 +7,8 @@ export default function _quote(s) {
     .replace(/\r/g, '\\r')
     .replace(/\t/g, '\\t')
     .replace(/\v/g, '\\v')
+    // A decimal digit after \0 would form a legacy escape.
+    .replace(/\0(?=\d)/g, '\\u0000')
     .replace(/\0/g, '\\0');
 
   return '"' + escaped.replace(/"/g, '\\"') + '"';

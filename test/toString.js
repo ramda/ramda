@@ -48,6 +48,11 @@ describe('toString', function() {
     assert.strictEqual(R.toString('\\ \\'), '"\\\\ \\\\"');
   });
 
+  it('keeps digits following a null character separate from the escape', function() {
+    assert.strictEqual(R.toString('\x001\x008\x000'), '"\\u00001\\u00008\\u00000"');
+    assert.strictEqual(R.toString({'a\x007': 1}), '{"a\\u00007": 1}');
+  });
+
   it('returns the string representation of a Boolean object', function() {
     assert.strictEqual(R.toString(new Boolean(true)), 'new Boolean(true)');
     assert.strictEqual(R.toString(new Boolean(false)), 'new Boolean(false)');
