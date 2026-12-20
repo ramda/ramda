@@ -54,6 +54,9 @@ var importDeclarationVisitor = function(path) {
       importSource
     )
   );
+  // Don't let annotate-pure-calls mark the generated require as pure.
+  // Rollup can hoist it to an import, leaving the annotation on an identifier.
+  path.skip();
 };
 
 /*
@@ -131,6 +134,8 @@ var exportNamedDeclarationVisitor = function(path, state) {
       exported
     )
   );
+  // Skip the generated require here as well as in importDeclarationVisitor.
+  path.skip();
 };
 
 module.exports = function() {
