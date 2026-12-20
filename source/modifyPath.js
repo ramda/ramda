@@ -19,7 +19,7 @@ import _modify from './internal/_modify.js';
  * @since v0.28.0
  * @category Object
  * @sig [Idx] -> (v -> v) -> {k: v} -> {k: v}
- * @param {Array} path The path to be modified.
+ * @param {Array<String|Number|Symbol>} path The path to be modified.
  * @param {Function} fn The function to apply to the path.
  * @param {Object} object The object to be transformed.
  * @return {Object} The transformed object.
