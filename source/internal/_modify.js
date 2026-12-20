@@ -8,7 +8,7 @@ import _isInteger from './_isInteger.js';
  * copied by reference.
  *
  * @private
- * @param {String|Number} prop The property name to set
+ * @param {String|Number|Symbol} prop The property name to set
  * @param {Function} fn The function to apply to the property
  * @param {Object|Array} obj The object to clone
  * @return {Object|Array} A new object equivalent to the original except for the changed property.
@@ -24,6 +24,6 @@ export default function _modify(prop, fn, obj) {
   for (var p in obj) {
     result[p] = obj[p];
   }
-  result[prop] = fn(result[prop]);
+  result[prop] = fn(typeof prop === 'symbol' ? obj[prop] : result[prop]);
   return result;
 }

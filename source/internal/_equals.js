@@ -118,6 +118,16 @@ export default function _equals(a, b, stackA, stackB) {
   }
 
   switch (typeA) {
+    case 'NodeList':
+      if (a.length !== b.length) {
+        return false;
+      }
+      for (var nodeIndex = 0; nodeIndex < a.length; nodeIndex += 1) {
+        if (a[nodeIndex] !== b[nodeIndex]) {
+          return false;
+        }
+      }
+      return true;
     case 'Map':
       if (a.size !== b.size) {
         return false;

@@ -1,11 +1,12 @@
 import _curry1 from './internal/_curry1.js';
 import empty from './empty.js';
 import equals from './equals.js';
+import type from './type.js';
 
 
 /**
  * Returns `true` if the given value is its type's empty value; `false`
- * otherwise.
+ * otherwise. A DOM NodeList is empty if its length is zero.
  *
  * @func
  * @memberOf R
@@ -28,6 +29,12 @@ import equals from './equals.js';
  *      R.isEmpty(new Map())            //=> true
  */
 var isEmpty = _curry1(function isEmpty(x) {
-  return x != null && equals(x, empty(x));
+  if (x == null) {
+    return false;
+  }
+  var emptyValue = empty(x);
+  return emptyValue === undefined && type(x) === 'NodeList'
+    ? x.length === 0
+    : equals(x, emptyValue);
 });
 export default isEmpty;
