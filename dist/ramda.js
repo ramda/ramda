@@ -1,6 +1,6 @@
-//  Ramda v0.32.0
+//  Ramda v0.33.0
 //  https://github.com/ramda/ramda
-//  (c) 2013-2025 Scott Sauyet, Michael Hurley, and David Chambers
+//  (c) 2013-2026 Scott Sauyet, Michael Hurley, and David Chambers
 //  Ramda may be freely distributed under the MIT license.
 
 (function (global, factory) {
@@ -553,6 +553,10 @@
     };
   }
 
+  function _unreduced(x) {
+    return x && x['@@transducer/reduced'] ? x['@@transducer/value'] : x;
+  }
+
   var _xfBase = {
     init: function init() {
       return this.xf['@@transducer/init']();
@@ -570,7 +574,7 @@
   XAll.prototype['@@transducer/init'] = _xfBase.init;
   XAll.prototype['@@transducer/result'] = function (result) {
     if (this.all) {
-      result = this.xf['@@transducer/step'](result, true);
+      result = _unreduced(this.xf['@@transducer/step'](result, true));
     }
     return this.xf['@@transducer/result'](result);
   };
@@ -622,50 +626,38 @@
     return true;
   }));
 
-  function _arrayFromIterator(iter) {
-    var list = [];
-    var next;
-    while (!(next = iter.next()).done) {
-      list.push(next.value);
-    }
-    return list;
-  }
-
-  function _includesWith(pred, x, list) {
+  function _map(fn, functor) {
     var idx = 0;
-    var len = list.length;
+    var len = functor.length;
+    var result = Array(len);
     while (idx < len) {
-      if (pred(x, list[idx])) {
-        return true;
-      }
+      result[idx] = fn(functor[idx]);
       idx += 1;
     }
-    return false;
+    return result;
   }
 
-  function _functionName(f) {
-    // String(x => x) evaluates to "x => x", so the pattern may not match.
-    var match = String(f).match(/^function (\w*)/);
-    return match == null ? '' : match[1];
+  function _quote(s) {
+    var escaped = s.replace(/\\/g, '\\\\').replace(/[\b]/g, '\\b') // \b matches word boundary; [\b] matches backspace
+    .replace(/\f/g, '\\f').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\v/g, '\\v').replace(/\0/g, '\\0');
+    return '"' + escaped.replace(/"/g, '\\"') + '"';
   }
+
+  /**
+   * Polyfill from <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString>.
+   */
+  var pad = function pad(n) {
+    return (n < 10 ? '0' : '') + n;
+  };
+  var _toISOString = typeof Date.prototype.toISOString === 'function' ? function _toISOString(d) {
+    return d.toISOString();
+  } : function _toISOString(d) {
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) + '.' + (d.getUTCMilliseconds() / 1000).toFixed(3).slice(2, 5) + 'Z';
+  };
 
   function _has(prop, obj) {
     return Object.prototype.hasOwnProperty.call(obj, prop);
   }
-
-  // Based on https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is
-  function _objectIs(a, b) {
-    // SameValue algorithm
-    if (a === b) {
-      // Steps 1-5, 7-10
-      // Steps 6.b-6.e: +0 != -0
-      return a !== 0 || 1 / a === 1 / b;
-    } else {
-      // Step 6.a: NaN == NaN
-      return a !== a && b !== b;
-    }
-  }
-  var _objectIs$1 = typeof Object.is === 'function' ? Object.is : _objectIs;
 
   var toString = Object.prototype.toString;
   var _isArguments = function () {
@@ -742,279 +734,6 @@
     return ks;
   });
 
-  /**
-   * Gives a single-word string description of the (native) type of a value,
-   * returning such answers as 'Object', 'Number', 'Array', or 'Null'. Does not
-   * attempt to distinguish user Object types any further, reporting them all as
-   * 'Object'.
-   *
-   * @func
-   * @memberOf R
-   * @since v0.8.0
-   * @category Type
-   * @sig * -> String
-   * @param {*} val The value to test
-   * @return {String}
-   * @example
-   *
-   *      R.type({}); //=> "Object"
-   *      R.type(new Map); //=> "Map"
-   *      R.type(new Set); //=> "Set"
-   *      R.type(1); //=> "Number"
-   *      R.type(false); //=> "Boolean"
-   *      R.type('s'); //=> "String"
-   *      R.type(null); //=> "Null"
-   *      R.type([]); //=> "Array"
-   *      R.type(/[A-z]/); //=> "RegExp"
-   *      R.type(() => {}); //=> "Function"
-   *      R.type(async () => {}); //=> "AsyncFunction"
-   *      R.type(undefined); //=> "Undefined"
-   *      R.type(BigInt(123)); //=> "BigInt"
-   */
-  var type = _curry1(function type(val) {
-    return val === null ? 'Null' : val === undefined ? 'Undefined' : Object.prototype.toString.call(val).slice(8, -1);
-  });
-
-  /**
-   * private _uniqContentEquals function.
-   * That function is checking equality of 2 iterator contents with 2 assumptions
-   * - iterators lengths are the same
-   * - iterators values are unique
-   *
-   * false-positive result will be returned for comparison of, e.g.
-   * - [1,2,3] and [1,2,3,4]
-   * - [1,1,1] and [1,2,3]
-   * */
-
-  function _uniqContentEquals(aIterator, bIterator, stackA, stackB) {
-    var a = _arrayFromIterator(aIterator);
-    var b = _arrayFromIterator(bIterator);
-    function eq(_a, _b) {
-      return _equals(_a, _b, stackA.slice(), stackB.slice());
-    }
-
-    // if *a* array contains any element that is not included in *b*
-    return !_includesWith(function (b, aItem) {
-      return !_includesWith(eq, aItem, b);
-    }, b, a);
-  }
-  function _equals(a, b, stackA, stackB) {
-    if (_objectIs$1(a, b)) {
-      return true;
-    }
-    var typeA = type(a);
-    if (typeA !== type(b)) {
-      return false;
-    }
-    if (typeof a['fantasy-land/equals'] === 'function' || typeof b['fantasy-land/equals'] === 'function') {
-      return typeof a['fantasy-land/equals'] === 'function' && a['fantasy-land/equals'](b) && typeof b['fantasy-land/equals'] === 'function' && b['fantasy-land/equals'](a);
-    }
-    if (typeof a.equals === 'function' || typeof b.equals === 'function') {
-      return typeof a.equals === 'function' && a.equals(b) && typeof b.equals === 'function' && b.equals(a);
-    }
-    switch (typeA) {
-      case 'Arguments':
-      case 'Array':
-      case 'Object':
-        if (typeof a.constructor === 'function' && _functionName(a.constructor) === 'Promise') {
-          return a === b;
-        }
-        break;
-      case 'Boolean':
-      case 'Number':
-      case 'String':
-        if (!(_typeof(a) === _typeof(b) && _objectIs$1(a.valueOf(), b.valueOf()))) {
-          return false;
-        }
-        break;
-      case 'Date':
-        if (!_objectIs$1(a.valueOf(), b.valueOf())) {
-          return false;
-        }
-        break;
-      case 'Error':
-        return a.name === b.name && a.message === b.message;
-      case 'RegExp':
-        if (!(a.source === b.source && a.global === b.global && a.ignoreCase === b.ignoreCase && a.multiline === b.multiline && a.sticky === b.sticky && a.unicode === b.unicode)) {
-          return false;
-        }
-        break;
-    }
-    var idx = stackA.length - 1;
-    while (idx >= 0) {
-      if (stackA[idx] === a) {
-        return stackB[idx] === b;
-      }
-      idx -= 1;
-    }
-    switch (typeA) {
-      case 'Map':
-        if (a.size !== b.size) {
-          return false;
-        }
-        return _uniqContentEquals(a.entries(), b.entries(), stackA.concat([a]), stackB.concat([b]));
-      case 'Set':
-        if (a.size !== b.size) {
-          return false;
-        }
-        return _uniqContentEquals(a.values(), b.values(), stackA.concat([a]), stackB.concat([b]));
-      case 'Arguments':
-      case 'Array':
-      case 'Object':
-      case 'Boolean':
-      case 'Number':
-      case 'String':
-      case 'Date':
-      case 'Error':
-      case 'RegExp':
-      case 'Int8Array':
-      case 'Uint8Array':
-      case 'Uint8ClampedArray':
-      case 'Int16Array':
-      case 'Uint16Array':
-      case 'Int32Array':
-      case 'Uint32Array':
-      case 'Float32Array':
-      case 'Float64Array':
-      case 'ArrayBuffer':
-        break;
-      default:
-        // Values of other types are only equal if identical.
-        return false;
-    }
-    var keysA = keys(a);
-    if (keysA.length !== keys(b).length) {
-      return false;
-    }
-    var extendedStackA = stackA.concat([a]);
-    var extendedStackB = stackB.concat([b]);
-    idx = keysA.length - 1;
-    while (idx >= 0) {
-      var key = keysA[idx];
-      if (!(_has(key, b) && _equals(b[key], a[key], extendedStackA, extendedStackB))) {
-        return false;
-      }
-      idx -= 1;
-    }
-    return true;
-  }
-
-  /**
-   * Returns `true` if its arguments are equivalent, `false` otherwise. Handles
-   * cyclical data structures.
-   *
-   * Dispatches symmetrically to the `equals` methods of both arguments, if
-   * present.
-   *
-   * @func
-   * @memberOf R
-   * @since v0.15.0
-   * @category Relation
-   * @sig a -> b -> Boolean
-   * @param {*} a
-   * @param {*} b
-   * @return {Boolean}
-   * @example
-   *
-   *      R.equals(1, 1); //=> true
-   *      R.equals(1, '1'); //=> false
-   *      R.equals([1, 2, 3], [1, 2, 3]); //=> true
-   *
-   *      const a = {}; a.v = a;
-   *      const b = {}; b.v = b;
-   *      R.equals(a, b); //=> true
-   */
-  var equals = _curry2(function equals(a, b) {
-    return _equals(a, b, [], []);
-  });
-
-  function _indexOf(list, a, idx) {
-    var inf, item;
-    // Array.prototype.indexOf doesn't exist below IE9
-    if (typeof list.indexOf === 'function') {
-      switch (_typeof(a)) {
-        case 'number':
-          if (a === 0) {
-            // manually crawl the list to distinguish between +0 and -0
-            inf = 1 / a;
-            while (idx < list.length) {
-              item = list[idx];
-              if (item === 0 && 1 / item === inf) {
-                return idx;
-              }
-              idx += 1;
-            }
-            return -1;
-          } else if (a !== a) {
-            // NaN
-            while (idx < list.length) {
-              item = list[idx];
-              if (typeof item === 'number' && item !== item) {
-                return idx;
-              }
-              idx += 1;
-            }
-            return -1;
-          }
-          // non-zero numbers can utilise Set
-          return list.indexOf(a, idx);
-
-        // all these types can utilise Set
-        case 'string':
-        case 'boolean':
-        case 'function':
-        case 'undefined':
-          return list.indexOf(a, idx);
-        case 'object':
-          if (a === null) {
-            // null can utilise Set
-            return list.indexOf(a, idx);
-          }
-      }
-    }
-    // anything else not covered above, defer to R.equals
-    while (idx < list.length) {
-      if (equals(list[idx], a)) {
-        return idx;
-      }
-      idx += 1;
-    }
-    return -1;
-  }
-
-  function _includes(a, list) {
-    return _indexOf(list, a, 0) >= 0;
-  }
-
-  function _map(fn, functor) {
-    var idx = 0;
-    var len = functor.length;
-    var result = Array(len);
-    while (idx < len) {
-      result[idx] = fn(functor[idx]);
-      idx += 1;
-    }
-    return result;
-  }
-
-  function _quote(s) {
-    var escaped = s.replace(/\\/g, '\\\\').replace(/[\b]/g, '\\b') // \b matches word boundary; [\b] matches backspace
-    .replace(/\f/g, '\\f').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\v/g, '\\v').replace(/\0/g, '\\0');
-    return '"' + escaped.replace(/"/g, '\\"') + '"';
-  }
-
-  /**
-   * Polyfill from <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString>.
-   */
-  var pad = function pad(n) {
-    return (n < 10 ? '0' : '') + n;
-  };
-  var _toISOString = typeof Date.prototype.toISOString === 'function' ? function _toISOString(d) {
-    return d.toISOString();
-  } : function _toISOString(d) {
-    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) + '.' + (d.getUTCMilliseconds() / 1000).toFixed(3).slice(2, 5) + 'Z';
-  };
-
   function _complement(f) {
     return function () {
       return !f.apply(this, arguments);
@@ -1086,7 +805,9 @@
    * given predicate. Filterable objects include plain objects, Maps, or any object
    * that has a filter method such as `Array`.
    *
-   * Dispatches to the `filter` method of the second argument, if present.
+   * Ramda filters arrays directly, without calling `Array.prototype.filter`.
+   * For non-arrays, dispatches to `fantasy-land/filter` or `filter`, in that
+   * order, if present.
    *
    * Acts as a transducer if a transformer is given in list position.
    *
@@ -1147,10 +868,20 @@
     return filter(_complement(pred), filterable);
   });
 
+  function _containsReference(list, item) {
+    var idx = 0;
+    while (idx < list.length) {
+      if (list[idx] === item) {
+        return true;
+      }
+      idx += 1;
+    }
+    return false;
+  }
   function _toString(x, seen) {
     var recur = function recur(y) {
       var xs = seen.concat([x]);
-      return _includes(y, xs) ? '<Circular>' : _toString(y, xs);
+      return _containsReference(xs, y) ? '<Circular>' : _toString(y, xs);
     };
 
     //  mapPairs :: (Object, [String]) -> [String]
@@ -1717,7 +1448,7 @@
   XAny.prototype['@@transducer/init'] = _xfBase.init;
   XAny.prototype['@@transducer/result'] = function (result) {
     if (!this.any) {
-      result = this.xf['@@transducer/step'](result, false);
+      result = _unreduced(this.xf['@@transducer/step'](result, false));
     }
     return this.xf['@@transducer/result'](result);
   };
@@ -2092,7 +1823,7 @@
    *        { name: 'Mikhail', age: 62 },
    *      ];
    *      const peopleByYoungestFirst = R.sort(byAge, people);
-   *        //=> [{ name: 'Mikhail', age: 62 },{ name: 'Emma', age: 70 }, { name: 'Peter', age: 78 }]
+   *      //=> [{ name: 'Mikhail', age: 62 },{ name: 'Emma', age: 70 }, { name: 'Peter', age: 78 }]
    */
   var ascend = _curry3(function ascend(fn, a, b) {
     var aa = fn(a);
@@ -2176,7 +1907,7 @@
    *      R.sort(R.ascendNatural('sv', R.identity), unsorted);
    *      // => ['1', '3', '10', 'Bob', 'Älva', 'Ørjan']
    *
-   *     R.sort(R.ascend(R.identity), unsorted);
+   *      R.sort(R.ascend(R.identity), unsorted);
    *      // => ['1', '10', '3', 'Bob', 'Älva', 'Ørjan']
    */
   var ascendNatural = curry(function ascendNatural(locales, fn, a, b) {
@@ -2594,18 +2325,21 @@
     this.xf = xf;
   }
   XPreservingReduced.prototype[tInit] = _xfBase.init;
-  XPreservingReduced.prototype[tResult] = _xfBase.result;
+  XPreservingReduced.prototype[tResult] = function (result) {
+    return result;
+  };
   XPreservingReduced.prototype[tStep] = function (result, input) {
     var ret = this.xf[tStep](result, input);
     return ret['@@transducer/reduced'] ? _forceReduced(ret) : ret;
   };
   function XFlatCat(xf) {
-    this.xf = new XPreservingReduced(xf);
+    this.xf = xf;
+    this.inner = new XPreservingReduced(xf);
   }
   XFlatCat.prototype[tInit] = _xfBase.init;
   XFlatCat.prototype[tResult] = _xfBase.result;
   XFlatCat.prototype[tStep] = function (result, input) {
-    return !_isArrayLike(input) ? _xArrayReduce(this.xf, result, [input]) : _xReduce(this.xf, result, input);
+    return !_isArrayLike(input) ? _xArrayReduce(this.inner, result, [input]) : _xReduce(this.inner, result, input);
   };
   var _flatCat = function _xcat(xf) {
     return new XFlatCat(xf);
@@ -2686,6 +2420,39 @@
   }
 
   /**
+   * Gives a single-word string description of the (native) type of a value,
+   * returning such answers as 'Object', 'Number', 'Array', or 'Null'. Does not
+   * attempt to distinguish user Object types any further, reporting them all as
+   * 'Object'.
+   *
+   * @func
+   * @memberOf R
+   * @since v0.8.0
+   * @category Type
+   * @sig * -> String
+   * @param {*} val The value to test
+   * @return {String}
+   * @example
+   *
+   *      R.type({}); //=> "Object"
+   *      R.type(new Map); //=> "Map"
+   *      R.type(new Set); //=> "Set"
+   *      R.type(1); //=> "Number"
+   *      R.type(false); //=> "Boolean"
+   *      R.type('s'); //=> "String"
+   *      R.type(null); //=> "Null"
+   *      R.type([]); //=> "Array"
+   *      R.type(/[A-z]/); //=> "RegExp"
+   *      R.type(() => {}); //=> "Function"
+   *      R.type(async () => {}); //=> "AsyncFunction"
+   *      R.type(undefined); //=> "Undefined"
+   *      R.type(BigInt(123)); //=> "BigInt"
+   */
+  var type = _curry1(function type(val) {
+    return val === null ? 'Null' : val === undefined ? 'Undefined' : Object.prototype.toString.call(val).slice(8, -1);
+  });
+
+  /**
    * Copies an object.
    *
    * @private
@@ -2712,6 +2479,15 @@
           copiedValue[key] = deep ? _clone(value[key], true, map) : value[key];
         }
       }
+      if (typeof Object.getOwnPropertySymbols === 'function') {
+        var symbols = Object.getOwnPropertySymbols(value);
+        for (var idx = 0; idx < symbols.length; idx += 1) {
+          var symbol = symbols[idx];
+          if (Object.prototype.propertyIsEnumerable.call(value, symbol)) {
+            copiedValue[symbol] = deep ? _clone(value[symbol], true, map) : value[symbol];
+          }
+        }
+      }
       return copiedValue;
     };
     switch (type(value)) {
@@ -2723,6 +2499,8 @@
         return new Date(value.valueOf());
       case 'RegExp':
         return _cloneRegExp(value);
+      case 'Error':
+        return copyError(value, copy, deep, map);
       case 'Int8Array':
       case 'Uint8Array':
       case 'Uint8ClampedArray':
@@ -2738,6 +2516,26 @@
       default:
         return value;
     }
+  }
+  function copyError(value, copy, deep, map) {
+    var cachedCopy = map.get(value);
+    if (cachedCopy) {
+      return cachedCopy;
+    }
+
+    // Create a fresh error sharing the source prototype (so subtypes such as
+    // `TypeError` and `instanceof` checks are preserved) and let `copy` clone its
+    // own enumerable properties while registering it for circular references.
+    var result = copy(Object.create(Object.getPrototypeOf(value)));
+    // `message`, `stack`, `cause` and `errors` (`AggregateError`) are non-enumerable own
+    // properties, so they are skipped by the enumerable copy above and must be
+    // carried over explicitly.
+    ['message', 'stack', 'cause', 'errors'].forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) {
+        result[key] = deep ? _clone(value[key], true, map) : value[key];
+      }
+    });
+    return result;
   }
   function _isPrimitive(param) {
     var type = _typeof(param);
@@ -2799,6 +2597,7 @@
    * The source object may contain (nested) `Array`s and `Object`s,
    * `Number`s, `String`s, `Boolean`s and `Date`s.
    * `Function`s are assigned by reference rather than copied.
+   * Own enumerable properties keyed by `Symbol`s are also copied.
    *
    * Dispatches to a `clone` method if present.
    *
@@ -2892,7 +2691,7 @@
    *        { name: 'Mikhail', age: 62 },
    *      ];
    *      const peopleByIncreasingAge = R.sort(byAge, people);
-   *        //=> [{ name: 'Mikhail', age: 62 },{ name: 'Emma', age: 70 }, { name: 'Peter', age: 78 }]
+   *      //=> [{ name: 'Mikhail', age: 62 },{ name: 'Emma', age: 70 }, { name: 'Peter', age: 78 }]
    */
   var comparator = _curry1(function comparator(pred) {
     return function (a, b) {
@@ -3690,7 +3489,7 @@
    *        { name: 'Mikhail', age: 62 },
    *      ];
    *      const peopleByOldestFirst = R.sort(byAge, people);
-   *        //=> [{ name: 'Peter', age: 78 }, { name: 'Emma', age: 70 }, { name: 'Mikhail', age: 62 }]
+   *      //=> [{ name: 'Peter', age: 78 }, { name: 'Emma', age: 70 }, { name: 'Mikhail', age: 62 }]
    */
   var descend = _curry3(function descend(fn, a, b) {
     var aa = fn(a);
@@ -3723,7 +3522,7 @@
    *      R.sort(R.descendNatural('sv', R.identity), unsorted);
    *      // => ['Ørjan', 'Älva', 'Bob', '10', '3', '1']
    *
-   *     R.sort(R.descend(R.identity), unsorted);
+   *      R.sort(R.descend(R.identity), unsorted);
    *      // => ['Ørjan', 'Älva', 'Bob', '3', '10', '1']
    */
   var descendNatural = curry(function descendNatural(locales, fn, a, b) {
@@ -3733,6 +3532,277 @@
       numeric: true
     });
   });
+
+  function _arrayFromIterator(iter) {
+    var list = [];
+    var next;
+    while (!(next = iter.next()).done) {
+      list.push(next.value);
+    }
+    return list;
+  }
+
+  function _functionName(f) {
+    // String(x => x) evaluates to "x => x", so the pattern may not match.
+    var match = String(f).match(/^function (\w*)/);
+    return match == null ? '' : match[1];
+  }
+
+  // Based on https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is
+  function _objectIs(a, b) {
+    // SameValue algorithm
+    if (a === b) {
+      // Steps 1-5, 7-10
+      // Steps 6.b-6.e: +0 != -0
+      return a !== 0 || 1 / a === 1 / b;
+    } else {
+      // Step 6.a: NaN == NaN
+      return a !== a && b !== b;
+    }
+  }
+  var _objectIs$1 = typeof Object.is === 'function' ? Object.is : _objectIs;
+
+  /**
+   * private _uniqContentEquals function.
+   * That function is checking equality of 2 iterator contents as multisets,
+   * assuming the two iterators have the same length (guaranteed by the caller).
+   *
+   * Members are matched greedily: each element of *a* consumes the first
+   * not-yet-consumed value-equal element of *b*. This is symmetric and handles
+   * value-equal but reference-distinct members with correct multiplicity, e.g.
+   * - `new Set([{v: 1}, {v: 1}])` vs `new Set([{v: 1}, {v: 2}])` (unequal)
+   * - `[{v: 1}, {v: 1}, {v: 2}]` vs `[{v: 1}, {v: 2}, {v: 2}]` (unequal)
+   * */
+
+  function _uniqContentEquals(aIterator, bIterator, stackA, stackB) {
+    var a = _arrayFromIterator(aIterator);
+    var b = _arrayFromIterator(bIterator);
+    function eq(_a, _b) {
+      return _equals(_a, _b, stackA.slice(), stackB.slice());
+    }
+    if (a.length !== b.length) {
+      return false;
+    }
+    var consumed = [];
+    var idx = 0;
+    while (idx < a.length) {
+      var found = false;
+      var jdx = 0;
+      while (jdx < b.length) {
+        if (!consumed[jdx] && eq(a[idx], b[jdx])) {
+          consumed[jdx] = true;
+          found = true;
+          break;
+        }
+        jdx += 1;
+      }
+      if (!found) {
+        return false;
+      }
+      idx += 1;
+    }
+    return true;
+  }
+  function _equals(a, b, stackA, stackB) {
+    if (_objectIs$1(a, b)) {
+      return true;
+    }
+    var typeA = type(a);
+    if (typeA !== type(b)) {
+      return false;
+    }
+    if (typeof a['fantasy-land/equals'] === 'function' || typeof b['fantasy-land/equals'] === 'function') {
+      return typeof a['fantasy-land/equals'] === 'function' && a['fantasy-land/equals'](b) && typeof b['fantasy-land/equals'] === 'function' && b['fantasy-land/equals'](a);
+    }
+    if (typeof a.equals === 'function' || typeof b.equals === 'function') {
+      return typeof a.equals === 'function' && a.equals(b) && typeof b.equals === 'function' && b.equals(a);
+    }
+    switch (typeA) {
+      case 'Arguments':
+      case 'Array':
+      case 'Object':
+        if (typeof a.constructor === 'function' && _functionName(a.constructor) === 'Promise') {
+          return a === b;
+        }
+        break;
+      case 'Boolean':
+      case 'Number':
+      case 'String':
+        if (!(_typeof(a) === _typeof(b) && _objectIs$1(a.valueOf(), b.valueOf()))) {
+          return false;
+        }
+        break;
+      case 'Date':
+        if (!_objectIs$1(a.valueOf(), b.valueOf())) {
+          return false;
+        }
+        break;
+      case 'Error':
+        return a.name === b.name && a.message === b.message;
+      case 'RegExp':
+        if (!(a.source === b.source && a.global === b.global && a.ignoreCase === b.ignoreCase && a.multiline === b.multiline && a.sticky === b.sticky && a.unicode === b.unicode && a.dotAll === b.dotAll && a.hasIndices === b.hasIndices && a.unicodeSets === b.unicodeSets)) {
+          return false;
+        }
+        break;
+    }
+    var idx = stackA.length - 1;
+    while (idx >= 0) {
+      if (stackA[idx] === a) {
+        return stackB[idx] === b;
+      }
+      idx -= 1;
+    }
+    switch (typeA) {
+      case 'NodeList':
+        if (a.length !== b.length) {
+          return false;
+        }
+        for (var nodeIndex = 0; nodeIndex < a.length; nodeIndex += 1) {
+          if (a[nodeIndex] !== b[nodeIndex]) {
+            return false;
+          }
+        }
+        return true;
+      case 'Map':
+        if (a.size !== b.size) {
+          return false;
+        }
+        return _uniqContentEquals(a.entries(), b.entries(), stackA.concat([a]), stackB.concat([b]));
+      case 'Set':
+        if (a.size !== b.size) {
+          return false;
+        }
+        return _uniqContentEquals(a.values(), b.values(), stackA.concat([a]), stackB.concat([b]));
+      case 'Arguments':
+      case 'Array':
+      case 'Object':
+      case 'Boolean':
+      case 'Number':
+      case 'String':
+      case 'Date':
+      case 'Error':
+      case 'RegExp':
+      case 'Int8Array':
+      case 'Uint8Array':
+      case 'Uint8ClampedArray':
+      case 'Int16Array':
+      case 'Uint16Array':
+      case 'Int32Array':
+      case 'Uint32Array':
+      case 'Float32Array':
+      case 'Float64Array':
+      case 'ArrayBuffer':
+        break;
+      default:
+        // Values of other types are only equal if identical.
+        return false;
+    }
+    var keysA = keys(a);
+    if (keysA.length !== keys(b).length) {
+      return false;
+    }
+    var extendedStackA = stackA.concat([a]);
+    var extendedStackB = stackB.concat([b]);
+    idx = keysA.length - 1;
+    while (idx >= 0) {
+      var key = keysA[idx];
+      if (!(_has(key, b) && _equals(b[key], a[key], extendedStackA, extendedStackB))) {
+        return false;
+      }
+      idx -= 1;
+    }
+    return true;
+  }
+
+  /**
+   * Returns `true` if its arguments are equivalent, `false` otherwise. Handles
+   * cyclical data structures.
+   *
+   * Dispatches symmetrically to the `equals` methods of both arguments, if
+   * present.
+   *
+   * DOM NodeLists are equivalent when they contain the same nodes in the same
+   * order.
+   *
+   * @func
+   * @memberOf R
+   * @since v0.15.0
+   * @category Relation
+   * @sig a -> b -> Boolean
+   * @param {*} a
+   * @param {*} b
+   * @return {Boolean}
+   * @example
+   *
+   *      R.equals(1, 1); //=> true
+   *      R.equals(1, '1'); //=> false
+   *      R.equals([1, 2, 3], [1, 2, 3]); //=> true
+   *
+   *      const a = {}; a.v = a;
+   *      const b = {}; b.v = b;
+   *      R.equals(a, b); //=> true
+   */
+  var equals = _curry2(function equals(a, b) {
+    return _equals(a, b, [], []);
+  });
+
+  function _indexOf(list, a, idx) {
+    var inf, item;
+    // Array.prototype.indexOf doesn't exist below IE9
+    if (typeof list.indexOf === 'function') {
+      switch (_typeof(a)) {
+        case 'number':
+          if (a === 0) {
+            // manually crawl the list to distinguish between +0 and -0
+            inf = 1 / a;
+            while (idx < list.length) {
+              item = list[idx];
+              if (item === 0 && 1 / item === inf) {
+                return idx;
+              }
+              idx += 1;
+            }
+            return -1;
+          } else if (a !== a) {
+            // NaN
+            while (idx < list.length) {
+              item = list[idx];
+              if (typeof item === 'number' && item !== item) {
+                return idx;
+              }
+              idx += 1;
+            }
+            return -1;
+          }
+          // non-zero numbers can utilise Set
+          return list.indexOf(a, idx);
+
+        // all these types can utilise Set
+        case 'string':
+        case 'boolean':
+        case 'function':
+        case 'undefined':
+          return list.indexOf(a, idx);
+        case 'object':
+          if (a === null) {
+            // null can utilise Set
+            return list.indexOf(a, idx);
+          }
+      }
+    }
+    // anything else not covered above, defer to R.equals
+    while (idx < list.length) {
+      if (equals(list[idx], a)) {
+        return idx;
+      }
+      idx += 1;
+    }
+    return -1;
+  }
+
+  function _includes(a, list) {
+    return _indexOf(list, a, 0) >= 0;
+  }
 
   function _Set() {
     /* globals Set */
@@ -3932,6 +4002,18 @@
     }
     return out;
   });
+
+  function _includesWith(pred, x, list) {
+    var idx = 0;
+    var len = list.length;
+    while (idx < len) {
+      if (pred(x, list[idx])) {
+        return true;
+      }
+      idx += 1;
+    }
+    return false;
+  }
 
   /**
    * Finds the set (i.e. no duplicates) of all elements in the first list not
@@ -4324,7 +4406,14 @@
     return this.f(input) ? this.retain(result, input) : this.flush(result, input);
   };
   XDropLastWhile.prototype.flush = function (result, input) {
-    result = _xReduce(this.xf, result, this.retained);
+    var idx = 0;
+    while (idx < this.retained.length) {
+      result = this.xf['@@transducer/step'](result, this.retained[idx]);
+      if (result && result['@@transducer/reduced']) {
+        return result;
+      }
+      idx += 1;
+    }
     this.retained = [];
     return this.xf['@@transducer/step'](result, input);
   };
@@ -4819,7 +4908,7 @@
   XFind.prototype['@@transducer/init'] = _xfBase.init;
   XFind.prototype['@@transducer/result'] = function (result) {
     if (!this.found) {
-      result = this.xf['@@transducer/step'](result, void 0);
+      result = _unreduced(this.xf['@@transducer/step'](result, void 0));
     }
     return this.xf['@@transducer/result'](result);
   };
@@ -4880,7 +4969,7 @@
   XFindIndex.prototype['@@transducer/init'] = _xfBase.init;
   XFindIndex.prototype['@@transducer/result'] = function (result) {
     if (!this.found) {
-      result = this.xf['@@transducer/step'](result, -1);
+      result = _unreduced(this.xf['@@transducer/step'](result, -1));
     }
     return this.xf['@@transducer/result'](result);
   };
@@ -4938,7 +5027,8 @@
   }
   XFindLast.prototype['@@transducer/init'] = _xfBase.init;
   XFindLast.prototype['@@transducer/result'] = function (result) {
-    return this.xf['@@transducer/result'](this.xf['@@transducer/step'](result, this.last));
+    result = _unreduced(this.xf['@@transducer/step'](result, this.last));
+    return this.xf['@@transducer/result'](result);
   };
   XFindLast.prototype['@@transducer/step'] = function (result, input) {
     if (this.f(input)) {
@@ -4992,7 +5082,8 @@
   }
   XFindLastIndex.prototype['@@transducer/init'] = _xfBase.init;
   XFindLastIndex.prototype['@@transducer/result'] = function (result) {
-    return this.xf['@@transducer/result'](this.xf['@@transducer/step'](result, this.lastIdx));
+    result = _unreduced(this.xf['@@transducer/step'](result, this.lastIdx));
+    return this.xf['@@transducer/result'](result);
   };
   XFindLastIndex.prototype['@@transducer/step'] = function (result, input) {
     this.idx += 1;
@@ -5061,15 +5152,15 @@
 
   /**
    * Returns a new function much like the supplied one, except that the first two
-   * arguments' order is reversed.
+   * arguments are swapped.
    *
    * @func
    * @memberOf R
    * @since v0.1.0
    * @category Function
    * @sig ((a, b, c, ...) -> z) -> (b -> a -> c -> ... -> z)
-   * @param {Function} fn The function to invoke with its first two parameters reversed.
-   * @return {*} The result of invoking `fn` with its first two parameters' order reversed.
+   * @param {Function} fn The function to be invoked with its first two parameters swapped.
+   * @return {Function} a function that calls `fn` with its first two arguments swapped.
    * @example
    *
    *      const mergeThree = (a, b, c) => [].concat(a, b, c);
@@ -6180,7 +6271,7 @@
 
   /**
    * Returns `true` if the given value is its type's empty value; `false`
-   * otherwise.
+   * otherwise. A DOM NodeList is empty if its length is zero.
    *
    * @func
    * @memberOf R
@@ -6203,7 +6294,11 @@
    *      R.isEmpty(new Map())            //=> true
    */
   var isEmpty = _curry1(function isEmpty(x) {
-    return x != null && equals(x, empty(x));
+    if (x == null) {
+      return false;
+    }
+    var emptyValue = empty(x);
+    return emptyValue === undefined && type(x) === 'NodeList' ? x.length === 0 : equals(x, emptyValue);
   });
 
   /**
@@ -6212,7 +6307,7 @@
    *
    * @func
    * @memberOf R
-   * @since v0.29.2
+   * @since v0.30.0
    * @category Logic
    * @sig a -> Boolean
    * @param {*} x
@@ -7333,7 +7428,7 @@
    * copied by reference.
    *
    * @private
-   * @param {String|Number} prop The property name to set
+   * @param {String|Number|Symbol} prop The property name to set
    * @param {Function} fn The function to apply to the property
    * @param {Object|Array} obj The object to clone
    * @return {Object|Array} A new object equivalent to the original except for the changed property.
@@ -7348,7 +7443,7 @@
     for (var p in obj) {
       result[p] = obj[p];
     }
-    result[prop] = fn(result[prop]);
+    result[prop] = fn(_typeof(prop) === 'symbol' ? obj[prop] : result[prop]);
     return result;
   }
 
@@ -7365,7 +7460,7 @@
    * @since v0.28.0
    * @category Object
    * @sig [Idx] -> (v -> v) -> {k: v} -> {k: v}
-   * @param {Array} path The path to be modified.
+   * @param {Array<String|Number|Symbol>} path The path to be modified.
    * @param {Function} fn The function to apply to the path.
    * @param {Object} object The object to be transformed.
    * @return {Object} The transformed object.
@@ -7411,7 +7506,7 @@
    * @since v0.28.0
    * @category Object
    * @sig Idx -> (v -> v) -> {k: v} -> {k: v}
-   * @param {String|Number} prop The property to be modified.
+   * @param {String|Number|Symbol} prop The property to be modified.
    * @param {Function} fn The function to apply to the property.
    * @param {Object} object The object to be transformed.
    * @return {Object} The transformed object.
@@ -7765,7 +7860,8 @@
    * Accepts a function `fn` and returns a function that guards invocation of
    * `fn` such that `fn` can only ever be called once, no matter how many times
    * the returned function is invoked. The first value calculated is returned in
-   * subsequent invocations.
+   * subsequent invocations. If the first invocation throws, the same value is
+   * thrown on subsequent invocations.
    *
    * @func
    * @memberOf R
@@ -7782,13 +7878,23 @@
    */
   var once = _curry1(function once(fn) {
     var called = false;
-    var result;
+    var result, thrownValue;
+    var threw = false;
     return _arity(fn.length, function () {
       if (called) {
+        if (threw) {
+          throw thrownValue;
+        }
         return result;
       }
       called = true;
-      result = fn.apply(this, arguments);
+      try {
+        result = fn.apply(this, arguments);
+      } catch (error) {
+        threw = true;
+        thrownValue = error;
+        throw error;
+      }
       return result;
     });
   });
@@ -9234,10 +9340,10 @@
     var positiveIndexB = indexB < 0 ? length + indexB : indexB;
     var positiveMin = Math.min(positiveIndexA, positiveIndexB);
     var positiveMax = Math.max(positiveIndexA, positiveIndexB);
-    if (positiveIndexA < 0 || positiveIndexA > length) {
+    if (positiveIndexA < 0 || positiveIndexA >= length) {
       return result;
     }
-    if (positiveIndexB < 0 || positiveIndexB > length) {
+    if (positiveIndexB < 0 || positiveIndexB >= length) {
       return result;
     }
     if (positiveIndexA === positiveIndexB) {
@@ -10023,8 +10129,8 @@
   /**
    * Combines two lists into a set (i.e. no duplicates) composed of the elements
    * of each list. Duplication is determined according to the value returned by
-   * applying the supplied predicate to two list elements. If an element exists
-   * in both lists, the first element from the first list will be used.
+   * applying the supplied predicate to two list elements. Prefers the first item
+   * if two items compare equal based on the predicate.
    *
    * @func
    * @memberOf R
@@ -10039,9 +10145,10 @@
    * @see R.union
    * @example
    *
-   *      const l1 = [{a: 1}, {a: 2}];
-   *      const l2 = [{a: 1}, {a: 4}];
-   *      R.unionWith(R.eqBy(R.prop('a')), l1, l2); //=> [{a: 1}, {a: 2}, {a: 4}]
+   *      const cmp = (x, y) => x.a === y.a;
+   *      const l1 = [{a: 1, b: 1}, {a: 2}];
+   *      const l2 = [{a: 1, b: 2}, {a: 3}];
+   *      R.unionWith(cmp, l1, l2); //=> [{a: 1, b: 1}, {a: 2}, {a: 3}]
    */
   var unionWith = _curry3(function unionWith(pred, list1, list2) {
     return uniqWith(pred, _concat(list1, list2));
