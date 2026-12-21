@@ -1,3 +1,4 @@
+var assert = require('assert');
 const { Right, Left, Either, Just, Nothing, Maybe } = require('sanctuary');
 var Id = require('sanctuary-identity');
 
@@ -22,6 +23,22 @@ describe('sequence', function() {
   it('operates on a list of applicatives', function() {
     eq(R.sequence(ofMaybe, [Just(3), Just(4), Just(5)]), Just([3, 4, 5]));
     eq(R.sequence(ofMaybe, [Just(3), Nothing, Just(5)]), Nothing);
+  });
+
+  it('keeps the receiver of an inherited of method', function() {
+    class List extends Array {}
+
+    assert.deepStrictEqual(R.sequence(List, []), List.of([]));
+  });
+
+  it('keeps the fantasy-land/of receiver when dispatching to traverse', function() {
+    const typeRep = {
+      of: ofArray,
+      wrap: Id,
+      ['fantasy-land/of'](value) { return this.wrap(value); }
+    };
+
+    eq(R.sequence(typeRep, Nothing), Id(Nothing));
   });
 
   it('traverses left to right', function() {

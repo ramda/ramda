@@ -34,9 +34,9 @@ import identity from './internal/_identity.js';
  */
 var sequence = _curry2(function sequence(F, traversable) {
   var of = typeof F['fantasy-land/of'] === 'function'
-    ? F['fantasy-land/of']
+    ? F['fantasy-land/of'].bind(F)
     : typeof F.of === 'function'
-      ? F.of
+      ? F.of.bind(F)
       : F;
   var TypeRep = { 'fantasy-land/of': of };
 

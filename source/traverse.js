@@ -38,9 +38,9 @@ import sequence from './sequence.js';
  */
 var traverse = _curry3(function traverse(F, f, traversable) {
   var of = typeof F['fantasy-land/of'] === 'function'
-    ? F['fantasy-land/of']
+    ? F['fantasy-land/of'].bind(F)
     : typeof F.of === 'function'
-      ? F.of
+      ? F.of.bind(F)
       : F;
   var TypeRep = { 'fantasy-land/of': of };
 
