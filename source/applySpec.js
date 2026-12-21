@@ -15,7 +15,7 @@ function mapValues(fn, obj) {
   return _isArray(obj)
     ? obj.map(fn)
     : keys(obj).reduce(function(acc, key) {
-      acc[key] = fn(obj[key]);
+      acc[key] = fn(obj[key], key);
       return acc;
     }, {});
 }
@@ -24,6 +24,7 @@ function mapValues(fn, obj) {
  * Given a spec object recursively mapping properties to functions, creates a
  * function producing an object of the same structure, by mapping each property
  * to the result of calling its associated function with the supplied arguments.
+ * Use [`R.always`](#always) to include a constant value in the result.
  *
  * @func
  * @memberOf R
@@ -46,10 +47,15 @@ function mapValues(fn, obj) {
  * @symb R.applySpec({ x: f, y: { z: g } })(a, b) = { x: f(a, b), y: { z: g(a, b) } }
  */
 var applySpec = _curry1(function applySpec(spec) {
-  spec = mapValues(
-    function(v) { return typeof v == 'function' ? v : applySpec(v); },
-    spec
-  );
+  spec = mapValues(function(v, key) {
+    if (typeof v === 'function') {
+      return v;
+    }
+    if (v === null || typeof v !== 'object') {
+      throw new TypeError('applySpec expected a function or nested spec at "' + key + '". Use R.always for constant values.');
+    }
+    return applySpec(v);
+  }, spec);
 
   return curryN(
     reduce(max, 0, pluck('length', values(spec))),
