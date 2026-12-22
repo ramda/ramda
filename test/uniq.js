@@ -1,3 +1,5 @@
+var assert = require('assert');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 var {Just} = require('./shared/Maybe.js');
@@ -27,6 +29,18 @@ describe('uniq', function() {
 
   it('handles null and undefined elements', function() {
     eq(R.uniq([void 0, null, void 0, null]), [void 0, null]);
+  });
+
+  it('keeps distinct symbols with the same description', function() {
+    var a = Symbol('id');
+    var b = Symbol('id');
+    assert.deepStrictEqual(R.uniq([a, b, a, b]), [a, b]);
+  });
+
+  /* globals BigInt */
+  (typeof BigInt === 'function' ? it : it.skip)('distinguishes bigints from numbers and strings', function() {
+    var zero = BigInt(0);
+    assert.deepStrictEqual(R.uniq([zero, 0, '0', BigInt('0')]), [zero, 0, '0']);
   });
 
   it('uses reference equality for functions', function() {
