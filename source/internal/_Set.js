@@ -39,6 +39,8 @@ function hasOrAdd(item, shouldAdd, set) {
   switch (type) {
     case 'string':
     case 'number':
+    case 'bigint':
+    case 'symbol':
       // distinguish between +0 and -0
       if (item === 0 && 1 / item === -Infinity) {
         if (set._items['-0']) {
