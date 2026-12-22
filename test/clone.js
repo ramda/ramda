@@ -74,6 +74,39 @@ describe('deep clone objects', function() {
     assert.strictEqual(clone.nested[key], clone);
   });
 
+  it('reads an enumerable getter only once when cloning a shared object', function() {
+    var reads = 0;
+    var shared = Object.defineProperty({}, 'value', {
+      enumerable: true,
+      get: function() { reads += 1; return reads; }
+    });
+
+    var clone = R.clone([shared, shared]);
+
+    assert.strictEqual(reads, 1);
+    assert.strictEqual(clone[0].value, 1);
+    assert.strictEqual(clone[0], clone[1]);
+  });
+
+  it('preserves shared references when a property changes type during a large clone', function() {
+    var shared = {status: null};
+    var list = [shared];
+    for (var i = 0; i < 200; i += 1) {
+      list.push({});
+    }
+    list.push(Object.defineProperty({}, 'status', {
+      enumerable: true,
+      get: function() { shared.status = 'ready'; return shared.status; }
+    }));
+    list.push(shared);
+
+    var clone = R.clone(list);
+
+    assert.notStrictEqual(clone[0], shared);
+    assert.strictEqual(clone[0], clone[clone.length - 1]);
+    assert.strictEqual(clone[0].status, null);
+  });
+
   it('clones objects with circular references', function() {
     var x = {c: null};
     var y = {a: x};
