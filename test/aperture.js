@@ -16,6 +16,13 @@ describe('aperture', function() {
     eq(R.aperture(1, []), []);
   });
 
+  it('returns an empty list when `n` is not positive', function() {
+    eq(R.aperture(0, [1, 2, 3]), []);
+    eq(R.aperture(-1, [1, 2, 3]), []);
+    eq(R.into([], R.aperture(0), [1, 2, 3]), []);
+    eq(R.into([], R.aperture(-1), [1, 2, 3]), []);
+  });
+
   it('can act as a transducer', function() {
     var expected = [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]];
     eq(R.into([], R.aperture(2), sevenLs), expected);

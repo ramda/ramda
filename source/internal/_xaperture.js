@@ -6,7 +6,7 @@ function XAperture(n, xf) {
   this.xf = xf;
   this.pos = 0;
   this.full = false;
-  this.acc = new Array(n);
+  this.acc = new Array(n > 0 ? n : 0);
 }
 XAperture.prototype['@@transducer/init'] = _xfBase.init;
 XAperture.prototype['@@transducer/result'] = function(result) {
@@ -14,6 +14,9 @@ XAperture.prototype['@@transducer/result'] = function(result) {
   return this.xf['@@transducer/result'](result);
 };
 XAperture.prototype['@@transducer/step'] = function(result, input) {
+  if (this.acc.length === 0) {
+    return result;
+  }
   this.store(input);
   return this.full ? this.xf['@@transducer/step'](result, this.getCopy()) : result;
 };
