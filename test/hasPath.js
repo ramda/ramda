@@ -24,6 +24,15 @@ describe('hasPath', function() {
     eq(R.hasPath(['undefinedVal'], obj), true);
   });
 
+  it('reads intermediate getters but not the final getter', function() {
+    var reads = [];
+    var child = {get name() { reads.push('name'); return 'Fred'; }};
+    var parent = {get child() { reads.push('child'); return child; }};
+
+    eq(R.hasPath(['child', 'name'], parent), true);
+    eq(reads, ['child']);
+  });
+
   it('return false for a test for a child to a non-object', function() {
     eq(R.hasPath(['undefinedVal', 'child', 'grandchild'], obj), false);
     eq(R.hasPath(['falseVal', 'child', 'grandchild'], obj), false);

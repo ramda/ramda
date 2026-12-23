@@ -10,6 +10,13 @@ describe('has', function() {
     eq(R.has('name', fred), true);
   });
 
+  it('does not invoke a getter to check if a property is present', function() {
+    var obj = Object.defineProperty({}, 'name', {
+      get: function() { throw new Error('name is not ready'); }
+    });
+    eq(R.has('name', obj), true);
+  });
+
   it('returns false if the specified property is absent', function() {
     eq(R.has('name', anon), false);
   });
