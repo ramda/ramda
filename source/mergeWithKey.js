@@ -29,7 +29,7 @@ import _has from './internal/_has.js';
  */
 var mergeWithKey = _curry3(function mergeWithKey(fn, l, r) {
   var result = {};
-  var k;
+  var k, idx;
   l = l || {};
   r = r || {};
 
@@ -42,6 +42,26 @@ var mergeWithKey = _curry3(function mergeWithKey(fn, l, r) {
   for (k in r) {
     if (_has(k, r) && !(_has(k, result))) {
       result[k] = r[k];
+    }
+  }
+
+  // `for...in` only visits string keys; copy own enumerable symbol-keyed
+  // properties as well, matching `mergeRight` (which uses Object.assign).
+  if (typeof Object.getOwnPropertySymbols === 'function') {
+    var symbols = Object.getOwnPropertySymbols(l);
+    for (idx = 0; idx < symbols.length; idx += 1) {
+      k = symbols[idx];
+      if (Object.prototype.propertyIsEnumerable.call(l, k)) {
+        result[k] = _has(k, r) ? fn(k, l[k], r[k]) : l[k];
+      }
+    }
+
+    symbols = Object.getOwnPropertySymbols(r);
+    for (idx = 0; idx < symbols.length; idx += 1) {
+      k = symbols[idx];
+      if (Object.prototype.propertyIsEnumerable.call(r, k) && !(_has(k, result))) {
+        result[k] = r[k];
+      }
     }
   }
 
