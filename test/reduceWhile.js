@@ -17,4 +17,32 @@ describe('reduceWhile', function() {
     eq(R.reduceWhile(isOdd, appendWhileLessThan10, [], [1, 3, 1, 5, 20, 7]), [1, 3, 1, 5]);
     eq(R.reduceWhile(isOdd, appendWhileLessThan10, [], [1, 3, 2, 5, 20, 7]), [1, 3]);
   });
+
+  it('reports an arity of 4', function() {
+    eq(R.reduceWhile.length, 4);
+  });
+
+  it('works with flip when partially applied', function() {
+    eq(R.flip(R.reduceWhile)(R.add)(isOdd, 0, [1, 3, 1, 5, 20, 7]), 10);
+  });
+
+  it('works with addIndex when partially applied', function() {
+    var seen = [];
+    var reduceWhileIndexed = R.addIndex(R.reduceWhile);
+    var sumWhileLessThanThree = reduceWhileIndexed(function(acc, val, idx, list) {
+      seen.push([val, idx, list]);
+      return val < 3;
+    }, R.add, 0);
+
+    eq(sumWhileLessThanThree([1, 2, 3]), 3);
+    eq(sumWhileLessThanThree([1, 2, 3]), 3);
+    eq(seen, [
+      [1, 0, [1, 2, 3]],
+      [2, 1, [1, 2, 3]],
+      [3, 2, [1, 2, 3]],
+      [1, 0, [1, 2, 3]],
+      [2, 1, [1, 2, 3]],
+      [3, 2, [1, 2, 3]]
+    ]);
+  });
 });

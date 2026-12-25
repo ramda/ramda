@@ -1,4 +1,4 @@
-import _curryN from './internal/_curryN.js';
+import curryN from './curryN.js';
 import _xReduce from './internal/_xReduce.js';
 import _xwrap from './internal/_xwrap.js';
 import _reduced from './internal/_reduced.js';
@@ -34,7 +34,7 @@ import _reduced from './internal/_reduced.js';
  *      const ys = [2, 4, 6]
  *      R.reduceWhile(isOdd, R.add, 111, ys); //=> 111
  */
-var reduceWhile = _curryN(4, [], function _reduceWhile(pred, fn, a, list) {
+var reduceWhile = curryN(4, function _reduceWhile(pred, fn, a, list) {
   var xf = _xwrap(function(acc, x) {
     return pred(acc, x) ? fn(acc, x) : _reduced(acc);
   });
