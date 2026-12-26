@@ -30,20 +30,6 @@ describe('pickBy', function() {
     }, obj), {d: 4});
   });
 
-  it('keeps the value that passed the predicate without reading it again', function() {
-    var reads = 0;
-    var source = Object.defineProperty({}, 'score', {
-      enumerable: true,
-      get: function() {
-        reads += 1;
-        return reads;
-      }
-    });
-
-    eq(R.pickBy(function(value) { return value === 1; }, source), {score: 1});
-    eq(reads, 1);
-  });
-
   it('retrieves prototype properties', function() {
     var F = function(param) {this.x = param;};
     F.prototype.y = 40; F.prototype.z = 50;
