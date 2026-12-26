@@ -1,4 +1,4 @@
-import curryN from './internal/_curryN.js';
+import curryN from './curryN.js';
 
 
 /**
@@ -26,7 +26,7 @@ import curryN from './internal/_curryN.js';
  *      containsInsensitive('o', 'FOO'); //=> true
  * @symb R.on(f, g, a, b) = f(g(a), g(b))
  */
-var on = curryN(4, [], function on(f, g, a, b) {
+var on = curryN(4, function on(f, g, a, b) {
   return f(g(a), g(b));
 });
 export default on;
