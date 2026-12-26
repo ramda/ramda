@@ -3,7 +3,8 @@ import _curry3 from './internal/_curry3.js';
 // `Identity` is a functor that holds a single value, where `map` simply
 // transforms the held value with the provided function.
 var Identity = function(x) {
-  return {value: x, map: function(f) { return Identity(f(x)); }};
+  var map = function(f) { return Identity(f(x)); };
+  return {value: x, map: map, 'fantasy-land/map': map};
 };
 
 

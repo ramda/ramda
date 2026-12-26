@@ -72,4 +72,50 @@ describe('view, over, and set', function() {
     });
   });
 
+  they('may be applied to a Fantasy Land lens', function() {
+    var flNameLens = function(toFunctorFn) {
+      return function(target) {
+        return toFunctorFn(target.name)['fantasy-land/map'](function(name) {
+          return R.assoc('name', name, target);
+        });
+      };
+    };
+
+    eq(R.view(flNameLens, alice), 'Alice Jones');
+
+    eq(R.over(flNameLens, R.toUpper, alice), {
+      name: 'ALICE JONES',
+      address: ['22 Walnut St', 'San Francisco', 'CA'],
+      pets: {dog: 'joker', cat: 'batman'}
+    });
+
+    eq(R.set(flNameLens, 'Alice Smith', alice), {
+      name: 'Alice Smith',
+      address: ['22 Walnut St', 'San Francisco', 'CA'],
+      pets: {dog: 'joker', cat: 'batman'}
+    });
+  });
+
+  it('over and set still support lenses using `map`', function() {
+    var mapNameLens = function(toFunctorFn) {
+      return function(target) {
+        return toFunctorFn(target.name).map(function(name) {
+          return R.assoc('name', name, target);
+        });
+      };
+    };
+
+    eq(R.over(mapNameLens, R.toUpper, alice), {
+      name: 'ALICE JONES',
+      address: ['22 Walnut St', 'San Francisco', 'CA'],
+      pets: {dog: 'joker', cat: 'batman'}
+    });
+
+    eq(R.set(mapNameLens, 'Alice Smith', alice), {
+      name: 'Alice Smith',
+      address: ['22 Walnut St', 'San Francisco', 'CA'],
+      pets: {dog: 'joker', cat: 'batman'}
+    });
+  });
+
 });
