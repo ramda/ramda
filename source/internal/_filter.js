@@ -4,8 +4,9 @@ export default function _filter(fn, list) {
   var result = [];
 
   while (idx < len) {
-    if (fn(list[idx])) {
-      result[result.length] = list[idx];
+    var value = list[idx];
+    if (fn(value)) {
+      result[result.length] = value;
     }
     idx += 1;
   }

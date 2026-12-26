@@ -42,8 +42,9 @@ var filter = _curry2(_dispatchable(['fantasy-land/filter', 'filter'], _xfilter, 
   return (
     _isObject(filterable) ?
       _arrayReduce(function(acc, key) {
-        if (pred(filterable[key])) {
-          acc[key] = filterable[key];
+        var value = filterable[key];
+        if (pred(value)) {
+          acc[key] = value;
         }
         return acc;
       }, {}, keys(filterable)) :

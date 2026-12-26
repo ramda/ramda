@@ -28,8 +28,9 @@ import _xfindLast from './internal/_xfindLast.js';
 var findLast = _curry2(_dispatchable([], _xfindLast, function findLast(fn, list) {
   var idx = list.length - 1;
   while (idx >= 0) {
-    if (fn(list[idx])) {
-      return list[idx];
+    var value = list[idx];
+    if (fn(value)) {
+      return value;
     }
     idx -= 1;
   }

@@ -24,8 +24,9 @@ import _curry2 from './internal/_curry2.js';
 var pickBy = _curry2(function pickBy(test, obj) {
   var result = {};
   for (var prop in obj) {
-    if (test(obj[prop], prop, obj)) {
-      result[prop] = obj[prop];
+    var value = obj[prop];
+    if (test(value, prop, obj)) {
+      result[prop] = value;
     }
   }
   return result;
