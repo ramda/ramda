@@ -36,6 +36,13 @@ describe('API surface', function() {
   });
   var actual = sourceMethods(path.dirname(require.resolve('../source')));
 
+  // Package self-references are unavailable in older Node versions.
+  if (process.versions && parseInt(process.versions.node, 10) >= 14) {
+    it('resolves the package manifest by name', function() {
+      eq(require.resolve('ramda/package.json'), require.resolve('../package.json'));
+    });
+  }
+
   it('both APIs are in sync', function() {
     eq(actual.length, exported.length);
   });
