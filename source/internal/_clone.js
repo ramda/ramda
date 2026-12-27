@@ -78,12 +78,16 @@ function copyError(value, copy, deep, map) {
   // `TypeError` and `instanceof` checks are preserved) and let `copy` clone its
   // own enumerable properties while registering it for circular references.
   var result = copy(Object.create(Object.getPrototypeOf(value)));
-  // `message`, `stack`, `cause` and `errors` (`AggregateError`) are non-enumerable own
-  // properties, so they are skipped by the enumerable copy above and must be
-  // carried over explicitly.
+  // Only copy non-enumerable Error properties skipped by `copy` above.
   ['message', 'stack', 'cause', 'errors'].forEach(function(key) {
-    if (Object.prototype.hasOwnProperty.call(value, key)) {
-      result[key] = deep ? _clone(value[key], true, map) : value[key];
+    var descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor && !descriptor.enumerable) {
+      Object.defineProperty(result, key, {
+        value: deep ? _clone(value[key], true, map) : value[key],
+        enumerable: false,
+        writable: true,
+        configurable: true
+      });
     }
   });
   return result;

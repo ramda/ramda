@@ -292,12 +292,22 @@ describe('built-in types', function() {
     eq(clone.stack, error.stack);
     assert.notStrictEqual(clone.cause, error.cause);
     eq(clone.cause.message, 'root cause');
+    eq(Object.keys(clone), ['code']);
     // own enumerable properties are deep cloned
     assert.notStrictEqual(clone.code, error.code);
     eq(clone.code, {value: 42});
 
     clone.code.value = 0;
     eq(error.code.value, 42);
+  });
+
+  it('preserves explicitly enumerable Error properties', function() {
+    var error = new Error('boom');
+    ['message', 'stack', 'cause', 'errors'].forEach(function(key) {
+      Object.defineProperty(error, key, {value: key, enumerable: true});
+    });
+
+    eq(Object.keys(R.clone(error)), Object.keys(error));
   });
 
   it('preserves circular Error causes', function() {
@@ -308,6 +318,7 @@ describe('built-in types', function() {
     assert.notStrictEqual(clone, error);
     assert.strictEqual(clone.cause, clone);
     eq(clone.message, 'boom');
+    eq(JSON.stringify(clone), JSON.stringify(error));
   });
 
   it('preserves mutual Error causes', function() {
@@ -342,6 +353,7 @@ describe('built-in types', function() {
     assert.notStrictEqual(clone, aggregate);
     eq(clone instanceof global.AggregateError, true);
     eq(clone.message, 'many');
+    eq(Object.keys(clone), []);
     eq(clone.errors.length, 2);
     assert.notStrictEqual(clone.errors, aggregate.errors);
     assert.notStrictEqual(clone.errors[0], aggregate.errors[0]);
