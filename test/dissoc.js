@@ -19,6 +19,30 @@ describe('dissoc', function() {
     assert.notStrictEqual(obj2, obj1);
   });
 
+  it('keeps other enumerable symbol properties when removing a key', function() {
+    var keep = Symbol('key');
+    var omit = Symbol('key');
+    var obj = {name: 'example'};
+    var reads = 0;
+    obj[keep] = {value: 1};
+    Object.defineProperty(obj, omit, {
+      enumerable: true,
+      get: function() {
+        reads += 1;
+        return 2;
+      }
+    });
+    Object.defineProperty(obj, Symbol('hidden'), {value: 3});
+
+    var result = R.dissoc(omit, obj);
+    assert.strictEqual(reads, 0);
+    assert.deepStrictEqual(Object.getOwnPropertySymbols(result), [keep]);
+    assert.strictEqual(result[keep], obj[keep]);
+    assert.strictEqual(result.name, obj.name);
+    assert.strictEqual(obj[omit], 2);
+    assert.deepStrictEqual(Object.getOwnPropertySymbols(R.dissoc('name', obj)), [keep, omit]);
+  });
+
   it('makes a shallow clone of an array, remove only the specified index', function() {
     var ary1 = [1, [2, 3], 4, 5];
     var ary2 = R.dissoc(2, ary1);
