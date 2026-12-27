@@ -1,3 +1,4 @@
+import _copySymbols from './internal/_copySymbols.js';
 import _curry2 from './internal/_curry2.js';
 import _dissoc from './internal/_dissoc.js';
 import _isInteger from './internal/_isInteger.js';
@@ -54,14 +55,14 @@ var dissocPath = _curry2(function dissocPath(path, obj) {
     case 0:
       return obj;
     case 1:
-      return _dissoc(path[0], obj);
+      return _copySymbols(obj, _dissoc(path[0], obj), path[0]);
     default:
       var head = path[0];
       var tail = Array.prototype.slice.call(path, 1);
       if (obj[head] == null) {
-        return _shallowCloneObject(head, obj);
+        return _copySymbols(obj, _shallowCloneObject(head, obj));
       } else {
-        return assoc(head, dissocPath(tail, obj[head]), obj);
+        return _copySymbols(obj, assoc(head, dissocPath(tail, obj[head]), obj), head);
       }
   }
 });
