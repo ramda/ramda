@@ -19,6 +19,33 @@ describe('dissocPath', function() {
     assert.strictEqual(obj2.f[1].j, obj1.f[1].j);
   });
 
+  it('keeps symbol siblings at every level of a nested path', function() {
+    var branch = Symbol('branch');
+    var meta = Symbol('meta');
+    var obj = {};
+    obj[meta] = {};
+    obj[branch] = [{a: 1, b: 2}];
+    obj[branch][meta] = {};
+    obj[branch][0][meta] = {};
+
+    var result = R.dissocPath([branch, 0, 'a'], obj);
+    eq(result[branch][0].a, undefined);
+    eq(result[branch][0].b, 2);
+    eq(obj[branch][0].a, 1);
+    assert.strictEqual(result[meta], obj[meta]);
+    assert.strictEqual(result[branch][meta], obj[branch][meta]);
+    assert.strictEqual(result[branch][0][meta], obj[branch][0][meta]);
+  });
+
+  it('preserves a null symbol property when its child cannot be removed', function() {
+    var key = Symbol('key');
+    var obj = {};
+    obj[key] = null;
+    var result = R.dissocPath([key, 'missing'], obj);
+    assert.notStrictEqual(result, obj);
+    assert.strictEqual(result[key], null);
+  });
+
   it('does not try to omit inner properties that do not exist', function() {
     var obj1 = {a: 1, b: {c: 2, d: 3}, e: 4, f: 5};
     var obj2 = R.dissocPath(['x', 0, 'z'], obj1);
