@@ -46,6 +46,46 @@ describe('dissocPath', function() {
     assert.strictEqual(result[key], null);
   });
 
+  it('reads an enumerable symbol getter only once along the path', function() {
+    var key = Symbol('branch');
+    [null, undefined, {a: 1, b: 2}].forEach(function(value) {
+      var reads = 0;
+      var obj = {};
+      Object.defineProperty(obj, key, {
+        enumerable: true,
+        get: function() {
+          reads += 1;
+          return value;
+        }
+      });
+
+      var result = R.dissocPath([key, 'a'], obj);
+      assert.strictEqual(reads, 1);
+      assert.deepStrictEqual(Object.getOwnPropertySymbols(result), [key]);
+      assert.deepStrictEqual(result[key], value == null ? value : {b: 2});
+    });
+  });
+
+  it('copies arrays without consulting the spreadable flag twice', function() {
+    [true, false].forEach(function(spreadable) {
+      var reads = 0;
+      var items = [{a: 1, b: 2}, null, 'keep'];
+      Object.defineProperty(items, Symbol.isConcatSpreadable, {
+        enumerable: true,
+        get: function() {
+          reads += 1;
+          return spreadable;
+        }
+      });
+
+      var result = R.dissocPath([0, 'a'], items);
+      assert.strictEqual(reads, 1);
+      assert.strictEqual(result[Symbol.isConcatSpreadable], spreadable);
+      assert.deepStrictEqual(result.slice(), [{b: 2}, null, 'keep']);
+      assert.strictEqual(items[0].a, 1);
+    });
+  });
+
   it('does not try to omit inner properties that do not exist', function() {
     var obj1 = {a: 1, b: {c: 2, d: 3}, e: 4, f: 5};
     var obj2 = R.dissocPath(['x', 0, 'z'], obj1);
