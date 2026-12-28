@@ -29,6 +29,15 @@ describe('dissocPath', function() {
     assert.strictEqual(obj2.f, obj1.f);
   });
 
+  it('preserves scalar values when an inner property does not exist', function() {
+    var config = {theme: 'dark', retries: 3, enabled: false};
+    var obj = {settings: config};
+
+    assert.deepStrictEqual(R.dissocPath(['settings', 'theme', 'name'], obj), obj);
+    assert.deepStrictEqual(R.dissocPath(['settings', 'retries', 'max'], obj), obj);
+    assert.deepStrictEqual(R.dissocPath(['settings', 'enabled', 'flag'], obj), obj);
+  });
+
   it('leaves an empty object when all properties omitted', function() {
     var obj1 = {a: 1, b: {c: 2}, d: 3};
     var obj2 = R.dissocPath(['b', 'c'], obj1);
