@@ -57,12 +57,12 @@ var dissocPath = _curry2(function dissocPath(path, obj) {
       return _dissoc(path[0], obj);
     default:
       var head = path[0];
-      var tail = Array.prototype.slice.call(path, 1);
-      if (obj[head] == null) {
+      var child = obj[head];
+      if (child == null || (typeof child !== 'object' && typeof child !== 'function')) {
         return _shallowCloneObject(head, obj);
-      } else {
-        return assoc(head, dissocPath(tail, obj[head]), obj);
       }
+      var tail = Array.prototype.slice.call(path, 1);
+      return assoc(head, dissocPath(tail, child), obj);
   }
 });
 export default dissocPath;
