@@ -28,7 +28,7 @@ var lastIndexOf = _curry2(function lastIndexOf(target, xs) {
   } else {
     var idx = xs.length - 1;
     while (idx >= 0) {
-      if (equals(xs[idx], target)) {
+      if (idx in xs && equals(xs[idx], target)) {
         return idx;
       }
       idx -= 1;
