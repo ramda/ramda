@@ -1,3 +1,5 @@
+var vm = require('vm');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -79,5 +81,15 @@ describe('isEmpty', function() {
   it('returns correctly for Map', function() {
     eq(R.isEmpty(new Map()), true);
     eq(R.isEmpty(new Map([['a', 1]])), false);
+  });
+
+  it('checks Sets from another realm', function() {
+    eq(R.isEmpty(vm.runInNewContext('new Set()')), true);
+    eq(R.isEmpty(vm.runInNewContext('new Set([1])')), false);
+  });
+
+  it('checks Maps from another realm', function() {
+    eq(R.isEmpty(vm.runInNewContext('new Map()')), true);
+    eq(R.isEmpty(vm.runInNewContext('new Map([[1, 2]])')), false);
   });
 });

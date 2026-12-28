@@ -1,3 +1,5 @@
+var vm = require('vm');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -59,5 +61,18 @@ describe('empty', function() {
   it('returns empty Map', function() {
     eq(R.empty(Map), new Map());
     eq(R.empty(new Map([['a', 1], ['b', 2], ['c', 3]])), new Map());
+  });
+
+  it('does not treat a custom toStringTag as a collection', function() {
+    eq(R.empty({[Symbol.toStringTag]: 'Set'}), undefined);
+    eq(R.empty({[Symbol.toStringTag]: 'Map'}), undefined);
+  });
+
+  it('returns an empty Set for a Set from another realm', function() {
+    eq(R.empty(vm.runInNewContext('new Set([1])')), new Set());
+  });
+
+  it('returns an empty Map for a Map from another realm', function() {
+    eq(R.empty(vm.runInNewContext('new Map([[1, 2]])')), new Map());
   });
 });
