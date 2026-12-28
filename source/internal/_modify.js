@@ -24,6 +24,15 @@ export default function _modify(prop, fn, obj) {
   for (var p in obj) {
     result[p] = obj[p];
   }
+  if (typeof Object.getOwnPropertySymbols === 'function') {
+    var symbols = Object.getOwnPropertySymbols(obj);
+    for (var idx = 0; idx < symbols.length; idx += 1) {
+      var symbol = symbols[idx];
+      if (symbol !== prop && Object.prototype.propertyIsEnumerable.call(obj, symbol)) {
+        result[symbol] = obj[symbol];
+      }
+    }
+  }
   result[prop] = fn(typeof prop === 'symbol' ? obj[prop] : result[prop]);
   return result;
 }

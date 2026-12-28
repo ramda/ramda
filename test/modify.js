@@ -1,3 +1,5 @@
+var assert = require('assert');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -7,6 +9,32 @@ describe('modify', function() {
     var object   = {name: 'Tomato', elapsed: 100, remaining: 1400};
     var expected = {name: 'Tomato', elapsed: 101, remaining: 1400};
     eq(R.modify('elapsed', R.add(1), object), expected);
+  });
+
+  it('preserves enumerable symbol properties when modifying a string property', function() {
+    var metadata = Symbol('metadata');
+    var hidden = Symbol('hidden');
+    var object = {count: 2, [metadata]: {source: 'import'}};
+    Object.defineProperty(object, hidden, {value: true});
+
+    var result = R.modify('count', R.inc, object);
+    assert.strictEqual(result.count, 3);
+    assert.strictEqual(result[metadata], object[metadata]);
+    assert.strictEqual(Object.prototype.propertyIsEnumerable.call(result, metadata), true);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(result, hidden), false);
+    assert.strictEqual(object.count, 2);
+  });
+
+  it('preserves other symbols and reads a modified symbol getter once', function() {
+    var count = Symbol('count');
+    var metadata = Symbol('metadata');
+    var reads = 0;
+    var object = {get [count]() { reads += 1; return 2; }, [metadata]: 'import'};
+
+    var result = R.modify(count, R.inc, object);
+    assert.strictEqual(result[count], 3);
+    assert.strictEqual(result[metadata], 'import');
+    assert.strictEqual(reads, 1);
   });
 
   it('returns the original object if object does not contain the property', function() {
