@@ -1,9 +1,9 @@
 import _copySymbols from './internal/_copySymbols.js';
 import _curry2 from './internal/_curry2.js';
 import _dissoc from './internal/_dissoc.js';
+import _has from './internal/_has.js';
 import _isInteger from './internal/_isInteger.js';
 import _isArray from './internal/_isArray.js';
-import assoc from './assoc.js';
 
 /**
  * Makes a shallow clone of an object. Note that this copies and flattens
@@ -17,7 +17,17 @@ import assoc from './assoc.js';
  */
 function _shallowCloneObject(prop, obj) {
   if (_isInteger(prop) && _isArray(obj)) {
-    return [].concat(obj);
+    if (typeof Symbol === 'undefined' || !(Symbol.isConcatSpreadable in obj)) {
+      return [].concat(obj);
+    }
+    // concat would read this symbol and can wrap the array instead of copying it.
+    var array = new Array(obj.length);
+    for (var i = 0; i < array.length; i += 1) {
+      if (i in obj) {
+        array[i] = obj[i];
+      }
+    }
+    return array;
   }
 
   var result = {};
@@ -59,11 +69,14 @@ var dissocPath = _curry2(function dissocPath(path, obj) {
     default:
       var head = path[0];
       var tail = Array.prototype.slice.call(path, 1);
-      if (obj[head] == null) {
-        return _copySymbols(obj, _shallowCloneObject(head, obj));
-      } else {
-        return _copySymbols(obj, assoc(head, dissocPath(tail, obj[head]), obj), head);
+      var copy = _copySymbols(obj, _shallowCloneObject(head, obj));
+      // Reuse copied values so enumerable getters are not read twice.
+      var child = _has(head, copy) ? copy[head] : obj[head];
+      if (child != null) {
+        var key = _isInteger(head) && head < 0 && _isArray(obj) ? obj.length + head : head;
+        copy[key] = dissocPath(tail, child);
       }
+      return copy;
   }
 });
 export default dissocPath;
