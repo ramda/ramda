@@ -37,6 +37,14 @@ describe('lastIndexOf', function() {
     eq(R.lastIndexOf('x', []), -1);
   });
 
+  it('distinguishes missing array entries from explicit undefined values', function() {
+    var list = new Array(4);
+    eq(R.lastIndexOf(undefined, list), -1);
+    list[1] = undefined;
+    eq(R.lastIndexOf(undefined, list), 1);
+    eq(R.indexOf(undefined, list), 1);
+  });
+
   it('has R.equals semantics', function() {
     eq(R.lastIndexOf(0, [-0]), -1);
     eq(R.lastIndexOf(-0, [0]), -1);
