@@ -118,6 +118,14 @@ describe('toString', function() {
     assert.strictEqual(R.toString(xs), '[1, 2, 3, "bar": 0, "baz": 0, "foo": 0]');
   });
 
+  it('keeps digit-only array keys that are not indices', function() {
+    var xs = [1, 2];
+    xs['01'] = 'leading zero';
+    xs['4294967295'] = 'outside index range';
+
+    assert.strictEqual(R.toString(xs), '[1, 2, "01": "leading zero", "4294967295": "outside index range"]');
+  });
+
   it('returns the string representation of an arguments object', function() {
     assert.strictEqual(R.toString((function() { return arguments; })()), '(function() { return arguments; }())');
     assert.strictEqual(R.toString((function() { return arguments; })(1, 2, 3)), '(function() { return arguments; }(1, 2, 3))');
