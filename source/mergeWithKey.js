@@ -52,7 +52,8 @@ var mergeWithKey = _curry3(function mergeWithKey(fn, l, r) {
     for (idx = 0; idx < symbols.length; idx += 1) {
       k = symbols[idx];
       if (Object.prototype.propertyIsEnumerable.call(l, k)) {
-        result[k] = _has(k, r) ? fn(k, l[k], r[k]) : l[k];
+        result[k] = Object.prototype.propertyIsEnumerable.call(r, k) ?
+          fn(k, l[k], r[k]) : l[k];
       }
     }
 
