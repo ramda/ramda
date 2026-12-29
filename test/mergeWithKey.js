@@ -60,7 +60,23 @@ describe('mergeWithKey', function() {
     var left = {};
     left[key] = {x: 1};
     assert.deepStrictEqual(R.mergeDeepRight(left, nested)[key], {x: 1, y: 2});
-  });
+    });
+
+    it('ignores a non-enumerable symbol on the right with the same key', function() {
+    var key = Symbol('key');
+    var a = {};
+    var b = {};
+    var reads = 0;
+    a[key] = 1;
+    Object.defineProperty(b, key, {
+      enumerable: false,
+      get: function() { reads += 1; return 2; }
+    });
+
+    var res = R.mergeWithKey(function(k, x, y) { return x + y; }, a, b);
+    assert.strictEqual(res[key], 1);
+    assert.strictEqual(reads, 0);
+    });
 
   describe('acts as if nil values are simply empty objects', function() {
     var a = {a: 'b', x: 'd'};
