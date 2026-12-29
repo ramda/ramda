@@ -4,6 +4,7 @@ import _isArray from './internal/_isArray.js';
 import _isObject from './internal/_isObject.js';
 import _isString from './internal/_isString.js';
 import _isTypedArray from './internal/_isTypedArray.js';
+import type from './type.js';
 
 
 /**
@@ -56,7 +57,11 @@ var empty = _curry1(function empty(x) {
                         ? (function() { return arguments; }())
                         : _isTypedArray(x)
                           ? x.constructor.from('')
-                          : void 0  // else
+                          : type(x) === 'Set'
+                            ? new Set()
+                            : type(x) === 'Map'
+                              ? new Map()
+                              : void 0  // else
   );
 });
 export default empty;

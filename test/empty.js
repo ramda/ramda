@@ -1,3 +1,4 @@
+var vm = require('vm');
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -54,6 +55,15 @@ describe('empty', function() {
   it('returns empty Set', function() {
     eq(R.empty(Set), new Set());
     eq(R.empty(new Set([1, 2, 3])), new Set());
+  });
+
+  it('returns empty collections for Set and Map instances from another realm', function() {
+    var set = vm.runInNewContext('new Set([1])');
+    var map = vm.runInNewContext('new Map([["a", 1]])');
+    eq(R.empty(set), new Set());
+    eq(R.empty(map), new Map());
+    eq(R.isEmpty(vm.runInNewContext('new Set()')), true);
+    eq(R.isEmpty(vm.runInNewContext('new Map()')), true);
   });
 
   it('returns empty Map', function() {
