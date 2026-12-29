@@ -287,6 +287,13 @@ describe('equals', function() {
       eq(R.equals(c, d), false);
       eq(R.equals(new Map([[{v: 1}, 'x'], [{v: 2}, 'y']]), new Map([[{v: 2}, 'y'], [{v: 1}, 'x']])), true);
     });
+    it('matches out-of-order Map entries with equal keys only once', function() {
+      var a = new Map([[0, 0], [{}, 'x'], [{}, 'x'], [{}, 'y']]);
+      var b = new Map([[0, 0], [{}, 'y'], [{}, 'x'], [{}, 'x']]);
+      var c = new Map([[0, 0], [{}, 'y'], [{}, 'x'], [{}, 'z']]);
+      eq(R.equals(a, b), true);
+      eq(R.equals(a, c), false);
+    });
     it('dispatches to `equals` method recursively in Set', function() {
       var a = new Map();
       var b = new Map();
@@ -319,6 +326,23 @@ describe('equals', function() {
       var d = new Set([{v: 1}, {v: 2}, {v: 2}]);
       eq(R.equals(c, d), false);
       eq(R.equals(new Set([{v: 1}, {v: 2}]), new Set([{v: 2}, {v: 1}])), true);
+    });
+    it('compares unmatched Set members in insertion order after skipping a member', function() {
+      var calls = [];
+      function member(id, value) {
+        return {
+          id: id,
+          value: value,
+          equals: function(other) {
+            calls.push(id + other.id);
+            return value === other.value;
+          }
+        };
+      }
+      var a = new Set([0, member('a', 1), member('b', 2), member('c', 1)]);
+      var b = new Set([0, member('x', 2), member('y', 1), member('z', 1)]);
+      eq(R.equals(a, b), true);
+      eq(calls, ['ax', 'ay', 'ya', 'bx', 'xb', 'cz', 'zc']);
     });
     it('dispatches to `equals` method recursively in Set', function() {
       var a = new Set();

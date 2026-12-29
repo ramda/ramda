@@ -30,13 +30,17 @@ function _uniqContentEquals(aIterator, bIterator, stackA, stackB) {
   }
 
   var consumed = [];
+  var firstUnconsumed = 0;
   var idx = 0;
   while (idx < a.length) {
     var found = false;
-    var jdx = 0;
+    var jdx = firstUnconsumed;
     while (jdx < b.length) {
       if (!consumed[jdx] && eq(a[idx], b[jdx])) {
         consumed[jdx] = true;
+        while (firstUnconsumed < consumed.length && consumed[firstUnconsumed]) {
+          firstUnconsumed += 1;
+        }
         found = true;
         break;
       }
