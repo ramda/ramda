@@ -33,6 +33,11 @@ describe('toString', function() {
     assert.strictEqual(R.toString(NaN), 'NaN');
   });
 
+  it('distinguishes negative subnormal numbers from negative zero', function() {
+    assert.strictEqual(R.toString(-Number.MIN_VALUE), '-5e-324');
+    assert.strictEqual(Number(R.toString(-1e-310)), -1e-310);
+  });
+
   it('returns the string representation of a string primitive', function() {
     assert.strictEqual(R.toString('abc'), '"abc"');
     assert.strictEqual(R.toString('x "y" z'), '"x \\"y\\" z"');

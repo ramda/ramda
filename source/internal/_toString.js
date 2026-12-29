@@ -1,4 +1,5 @@
 import _map from './_map.js';
+import _objectIs from './_objectIs.js';
 import _quote from './_quote.js';
 import _toISOString from './_toISOString.js';
 import keys from '../keys.js';
@@ -42,7 +43,10 @@ export default function _toString(x, seen) {
     case '[object Null]':
       return 'null';
     case '[object Number]':
-      return typeof x === 'object' ? 'new Number(' + recur(x.valueOf()) + ')' : 1 / x === -Infinity ? '-0' : x.toString(10);
+      if (typeof x === 'object') {
+        return 'new Number(' + recur(x.valueOf()) + ')';
+      }
+      return _objectIs(x, -0) ? '-0' : x.toString(10);
     case '[object Set]':
       return 'new Set(' + recur(Array.from(x).sort()) + ')';
     case '[object String]':
