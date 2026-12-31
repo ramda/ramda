@@ -20,6 +20,13 @@ describe('match', function() {
     assert.notStrictEqual(first, second);
   });
 
+  it('is referentially transparent', function() {
+    var pattern = /a/y;
+    eq(R.match(pattern, 'aa').index, 0);
+    eq(pattern.lastIndex, 0);
+    eq(R.match(pattern, 'aa').index, 0);
+  });
+
   it('throws on null input', function() {
     assert.throws(function shouldThrow() { R.match(re, null); }, TypeError);
   });

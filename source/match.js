@@ -1,4 +1,6 @@
+import _cloneRegExp from './internal/_cloneRegExp.js';
 import _curry2 from './internal/_curry2.js';
+import _isRegExp from './internal/_isRegExp.js';
 
 
 /**
@@ -23,6 +25,6 @@ import _curry2 from './internal/_curry2.js';
  *      R.match(/a/, null); //=> TypeError: null does not have a method named "match"
  */
 var match = _curry2(function match(rx, str) {
-  return str.match(rx) || [];
+  return str.match(_isRegExp(rx) ? _cloneRegExp(rx) : rx) || [];
 });
 export default match;
