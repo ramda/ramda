@@ -1,7 +1,6 @@
 import _curry2 from './internal/_curry2.js';
 import _dispatchable from './internal/_dispatchable.js';
 import _xdropRepeatsWith from './internal/_xdropRepeatsWith.js';
-import last from './last.js';
 
 
 /**
@@ -32,7 +31,7 @@ var dropRepeatsWith = _curry2(_dispatchable([], _xdropRepeatsWith, function drop
   if (len !== 0) {
     result[0] = list[0];
     while (idx < len) {
-      if (!pred(last(result), list[idx])) {
+      if (!pred(result[result.length - 1], list[idx])) {
         result[result.length] = list[idx];
       }
       idx += 1;
