@@ -37,6 +37,47 @@ describe('mergeWithKey', function() {
     eq(R.mergeWithKey(last, a, new Cla()), {w: 1, x: 2});
   });
 
+  it('merges own enumerable symbol-keyed properties', function() {
+    var key = Symbol('key');
+    var other = Symbol('other');
+    var hidden = Symbol('hidden');
+    var a = {w: 1};
+    var b = {x: 2};
+    a[key] = 1;
+    b[key] = 2;
+    b[other] = 3;
+    Object.defineProperty(b, hidden, {value: 4, enumerable: false});
+
+    var res = R.mergeWithKey(function(k, x, y) { return x + y; }, a, b);
+    eq(res, {w: 1, x: 2});
+    assert.strictEqual(res[key], 3);
+    assert.strictEqual(res[other], 3);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(res, hidden), false);
+
+    // The deep variants build on mergeWithKey, so they keep symbols too.
+    var nested = {};
+    nested[key] = {y: 2};
+    var left = {};
+    left[key] = {x: 1};
+    assert.deepStrictEqual(R.mergeDeepRight(left, nested)[key], {x: 1, y: 2});
+    });
+
+    it('ignores a non-enumerable symbol on the right with the same key', function() {
+    var key = Symbol('key');
+    var a = {};
+    var b = {};
+    var reads = 0;
+    a[key] = 1;
+    Object.defineProperty(b, key, {
+      enumerable: false,
+      get: function() { reads += 1; return 2; }
+    });
+
+    var res = R.mergeWithKey(function(k, x, y) { return x + y; }, a, b);
+    assert.strictEqual(res[key], 1);
+    assert.strictEqual(reads, 0);
+    });
+
   describe('acts as if nil values are simply empty objects', function() {
     var a = {a: 'b', x: 'd'};
     var b = {a: 'c', y: 'e'};
