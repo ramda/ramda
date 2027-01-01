@@ -46,6 +46,11 @@ describe('empty', function() {
     eq(R.empty(new String('abc')), '');
   });
 
+  it('returns empty string given the source text of Set or Map', function() {
+    eq(R.empty(String(Set)), '');
+    eq(R.empty(String(Map)), '');
+  });
+
   it('returns empty arguments object given arguments object', function() {
     var x = (function() { return arguments; }(1, 2, 3));
     eq(R.empty(x), (function() { return arguments; }()));
