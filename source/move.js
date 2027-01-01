@@ -20,18 +20,15 @@ import _curry3 from './internal/_curry3.js';
  */
 var move = _curry3(function(from, to, list) {
   var length = list.length;
-  var result = list.slice();
   var positiveFrom = from < 0 ? length + from : from;
   var positiveTo = to < 0 ? length + to : to;
-  var item = result.splice(positiveFrom, 1);
+  if (positiveFrom < 0 || positiveFrom >= length || positiveTo < 0 || positiveTo >= length) {
+    return list;
+  }
 
-  return positiveFrom < 0 || positiveFrom >= list.length
-      || positiveTo   < 0 || positiveTo   >= list.length
-    ? list
-    : []
-      .concat(result.slice(0, positiveTo))
-      .concat(item)
-      .concat(result.slice(positiveTo, list.length));
+  var result = list.slice();
+  var item = result.splice(positiveFrom, 1);
+  return [].concat(result.slice(0, positiveTo), item, result.slice(positiveTo));
 });
 
 export default move;
