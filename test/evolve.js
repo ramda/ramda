@@ -53,6 +53,24 @@ describe('evolve', function() {
     eq(R.evolve(transf, object), expected);
   });
 
+  it('copies and transforms own enumerable symbol-keyed properties', function() {
+    var sym = Symbol('sym');
+    var untouched = Symbol('untouched');
+    var hidden = Symbol('hidden');
+    var object = {a: 1};
+    object[sym] = 2;
+    object[untouched] = 3;
+    Object.defineProperty(object, hidden, {value: 4, enumerable: false});
+    var transf = {a: R.add(1)};
+    transf[sym] = R.add(10);
+    var result = R.evolve(transf, object);
+    eq(result.a, 2);
+    eq(result[sym], 12);
+    eq(result[untouched], 3);
+    eq(Object.prototype.propertyIsEnumerable.call(result, hidden), false);
+    eq(object[sym], 2);
+  });
+
   it('ignores transformations if the input value is not Array and Object', function() {
     var transf   = { a: R.add(1) };
     eq(R.evolve(transf, 42), 42);

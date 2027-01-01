@@ -36,7 +36,7 @@ var evolve = _curry2(function evolve(transformations, object) {
   }
   var result = object instanceof Array ? [] : {};
   var transformation, key, type;
-  for (key in object) {
+  var applyTransformation = function(key) {
     transformation = transformations[key];
     type = typeof transformation;
     result[key] = type === 'function'
@@ -44,7 +44,17 @@ var evolve = _curry2(function evolve(transformations, object) {
       : transformation && type === 'object'
         ? evolve(transformation, object[key])
         : object[key];
+  };
+  for (key in object) {
+    applyTransformation(key);
   }
+  // `for...in` only visits string keys, so own enumerable symbol-keyed
+  // properties were dropped instead of copied or transformed.
+  Object.getOwnPropertySymbols(object).forEach(function(symbol) {
+    if (Object.prototype.propertyIsEnumerable.call(object, symbol)) {
+      applyTransformation(symbol);
+    }
+  });
   return result;
 });
 export default evolve;
