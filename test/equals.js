@@ -199,6 +199,29 @@ describe('equals', function() {
     eq(R.equals(nestA, nestC), false);
   });
 
+  it('distinguishes cycles starting at different depths in either order', function() {
+    var root = {};
+    var nested = {next: {}};
+    root.next = root;
+    nested.next.next = nested.next;
+
+    eq(R.equals(root, nested), false);
+    eq(R.equals(nested, root), false);
+  });
+
+  it('distinguishes a self-reference from a cycle through another object', function() {
+    var self = {};
+    var pair = {next: {}};
+    var otherPair = {next: {}};
+    self.next = self;
+    pair.next.next = pair;
+    otherPair.next.next = otherPair;
+
+    eq(R.equals(self, pair), false);
+    eq(R.equals(pair, self), false);
+    eq(R.equals(pair, otherPair), true);
+  });
+
   it('handles dates', function() {
     eq(R.equals(new Date(0), new Date(0)), true);
     eq(R.equals(new Date(1), new Date(1)), true);
@@ -300,6 +323,18 @@ describe('equals', function() {
   }
 
   if (typeof Set !== 'undefined') {
+    it('distinguishes a Set containing itself from one containing a cyclic Set', function() {
+      var self = new Set();
+      var inner = new Set();
+      self.add(self);
+      inner.add(inner);
+      var outer = new Set([inner]);
+
+      eq(R.equals(self, outer), false);
+      eq(R.equals(outer, self), false);
+      eq(R.equals(self, inner), true);
+    });
+
     it('compares Set objects by value', function() {
       eq(R.equals(new Set([]), new Set([])), true);
       eq(R.equals(new Set([]), new Set([1])), false);
