@@ -24,6 +24,9 @@ export default function _modify(prop, fn, obj) {
   for (var p in obj) {
     result[p] = obj[p];
   }
-  result[prop] = fn(typeof prop === 'symbol' ? obj[prop] : result[prop]);
+  // The loop above skips symbols and non-enumerable properties. Other values are
+  // read from the copy, so that getters are only called once.
+  var skipped = typeof prop === 'symbol' || !Object.prototype.propertyIsEnumerable.call(obj, prop);
+  result[prop] = fn(skipped ? obj[prop] : result[prop]);
   return result;
 }
