@@ -1,6 +1,6 @@
-//  Ramda v0.33.0
+//  Ramda v0.33.1
 //  https://github.com/ramda/ramda
-//  (c) 2013-2026 Scott Sauyet, Michael Hurley, and David Chambers
+//  (c) 2013-2027 Scott Sauyet, Michael Hurley, and David Chambers
 //  Ramda may be freely distributed under the MIT license.
 
 (function (global, factory) {
@@ -8635,6 +8635,10 @@
     while (idx < length) {
       result[idx] = idx + from;
       idx += 1;
+    }
+    // Rounding can make one or more trailing values reach the exclusive bound.
+    while (result.length > 0 && result[result.length - 1] >= to) {
+      result.pop();
     }
     return result;
   });
