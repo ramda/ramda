@@ -24,6 +24,11 @@ var range = _curry2(function range(from, to) {
     throw new TypeError('Both arguments to range must be numbers');
   }
   var length = from < to ? Math.ceil(to - from) : 0;
+  // Subtraction can round down to an integer even though the next value
+  // still falls below the exclusive bound.
+  if (length + from < to) {
+    length += 1;
+  }
   var result = Array(length);
   var idx = 0;
   while (idx < length) {

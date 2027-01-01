@@ -17,6 +17,12 @@ describe('range', function() {
     eq(R.range(0, 1.0000000000000002), [0, 1]);
   });
 
+  it('keeps the last value when subtraction rounds down', function() {
+    eq(R.range(-1, 1.0000000000000002), [-1, 0, 1]);
+    eq(R.range(-0.5, 0.5000000000000001), [-0.5, 0.5]);
+    eq(R.range(-1, Number.MIN_VALUE), [-1, 0]);
+  });
+
   it('excludes every offset that rounds to the upper bound', function() {
     var from = Math.pow(2, 55);
     var to = from + 8;
