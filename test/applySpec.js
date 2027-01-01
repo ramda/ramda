@@ -1,3 +1,5 @@
+var assert = require('assert');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -6,6 +8,20 @@ describe('applySpec', function() {
 
   it('works with empty spec', function() {
     eq(R.applySpec({})(), {});
+  });
+
+  it('identifies a literal value in the spec and suggests R.always', function() {
+    assert.throws(
+      function() { R.applySpec({id: '10'}); },
+      function(err) {
+        return err instanceof TypeError && /applySpec.*"id".*R\.always/.test(err.message);
+      }
+    );
+    eq(R.applySpec({id: R.always('10')})(1), {id: '10'});
+  });
+
+  it('reports the index of an invalid entry in a nested array', function() {
+    assert.throws(function() { R.applySpec({items: [R.identity, null]}); }, /applySpec.*"1"/);
   });
 
   it('works with unary functions', function() {
