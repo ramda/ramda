@@ -71,6 +71,10 @@ export default function _equals(a, b, stackA, stackB) {
       typeof b.equals === 'function' && b.equals(a);
   }
 
+  if (typeA === 'Array' && a.length !== b.length) {
+    return false;
+  }
+
   switch (typeA) {
     case 'Arguments':
     case 'Array':

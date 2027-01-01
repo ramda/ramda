@@ -185,6 +185,20 @@ describe('equals', function() {
     eq(R.equals(listA, listB), false);
   });
 
+  it('distinguishes arrays with different numbers of trailing holes', function() {
+    var short = [1];
+    var long = Array(3);
+    long[0] = 1;
+
+    eq(R.equals([], Array(1)), false);
+    eq(R.equals(Array(1), Array(2)), false);
+    eq(R.equals(short, long), false);
+    eq(R.equals(long, short), false);
+    eq(R.equals(long, long.slice()), true);
+    eq(R.equals(long, [1, undefined, undefined]), false);
+    eq(R.uniq([short, long, long.slice()]).length, 2);
+  });
+
   var c = {}; c.v = c;
   var d = {}; d.v = d;
   var e = []; e.push(e);
