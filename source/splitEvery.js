@@ -1,4 +1,5 @@
 import _curry2 from './internal/_curry2.js';
+import _isInteger from './internal/_isInteger.js';
 import slice from './slice.js';
 
 
@@ -11,7 +12,7 @@ import slice from './slice.js';
  * @category List
  * @sig Number -> [a] -> [[a]]
  * @sig Number -> String -> [String]
- * @param {Number} n
+ * @param {Number} n A positive integer specifying the slice length.
  * @param {Array} list
  * @return {Array}
  * @example
@@ -20,7 +21,7 @@ import slice from './slice.js';
  *      R.splitEvery(3, 'foobarbaz'); //=> ['foo', 'bar', 'baz']
  */
 var splitEvery = _curry2(function splitEvery(n, list) {
-  if (n <= 0) {
+  if (!_isInteger(n) || n <= 0) {
     throw new Error('First argument to splitEvery must be a positive integer');
   }
   var result = [];
