@@ -31,7 +31,17 @@ export default function _clone(value, deep, map) {
 
     for (var key in value) {
       if (Object.prototype.hasOwnProperty.call(value, key)) {
-        copiedValue[key] = deep ? _clone(value[key], true, map) : value[key];
+        var clonedProp = deep ? _clone(value[key], true, map) : value[key];
+        if (key === '__proto__') {
+          Object.defineProperty(copiedValue, key, {
+            value: clonedProp,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        } else {
+          copiedValue[key] = clonedProp;
+        }
       }
     }
     if (typeof Object.getOwnPropertySymbols === 'function') {

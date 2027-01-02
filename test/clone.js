@@ -1,6 +1,7 @@
 var assert = require('assert');
 
 var R = require('../source/index.js');
+var _clone = require('../source/internal/_clone.js');
 var eq = require('./shared/eq.js');
 
 
@@ -426,4 +427,151 @@ describe('Let `R.clone` use an arbitrary user defined `clone` method', function(
     eq(arbitraryClonedObj instanceof ArbitraryClone, true);
   });
 
+});
+
+describe('clone objects with own __proto__ property', function() {
+  it('preserves own __proto__ property without mutating prototype', function() {
+    var obj = JSON.parse('{"__proto__":{"isAdmin":true},"safe":1}');
+    var clonedObj = R.clone(obj);
+
+    assert.strictEqual(Object.getPrototypeOf(clonedObj), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(clonedObj, '__proto__'), true);
+    assert.strictEqual(clonedObj.isAdmin, undefined);
+    assert.strictEqual(Object.prototype.isAdmin, undefined);
+    assert.strictEqual(clonedObj.safe, 1);
+    assert.deepStrictEqual(Object.getOwnPropertyDescriptor(clonedObj, '__proto__'), {
+      value: {isAdmin: true},
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    assert.notStrictEqual(clonedObj['__proto__'], obj['__proto__']);
+  });
+
+  it('preserves nested own __proto__ properties in objects and arrays', function() {
+    var arr = [1];
+    Object.defineProperty(arr, '__proto__', {
+      value: {polluted: true},
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    var nested = {
+      a: JSON.parse('{"__proto__":{"polluted":true}}'),
+      b: [JSON.parse('{"__proto__":{"polluted":true}}')],
+      c: arr
+    };
+    var cloned = R.clone(nested);
+
+    assert.strictEqual(Object.prototype.polluted, undefined);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned.a), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned.a, '__proto__'), true);
+    assert.strictEqual(cloned.a.polluted, undefined);
+    assert.deepStrictEqual(cloned.a['__proto__'], {polluted: true});
+    assert.notStrictEqual(cloned.a['__proto__'], nested.a['__proto__']);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned.b[0]), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned.b[0], '__proto__'), true);
+    assert.strictEqual(cloned.b[0].polluted, undefined);
+    assert.deepStrictEqual(cloned.b[0]['__proto__'], {polluted: true});
+    assert.notStrictEqual(cloned.b[0]['__proto__'], nested.b[0]['__proto__']);
+
+    assert.strictEqual(Array.isArray(cloned.c), true);
+    assert.strictEqual(Object.getPrototypeOf(cloned.c), Array.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned.c, '__proto__'), true);
+    assert.strictEqual(cloned.c.polluted, undefined);
+    assert.deepStrictEqual(cloned.c['__proto__'], {polluted: true});
+    assert.notStrictEqual(cloned.c['__proto__'], nested.c['__proto__']);
+  });
+
+  it('preserves custom prototype alongside own __proto__ property', function() {
+    var proto = {inherited: 1};
+    var obj = Object.create(proto);
+    Object.defineProperty(obj, '__proto__', {
+      value: {poisoned: true},
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    var cloned = R.clone(obj);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned), proto);
+    assert.strictEqual(cloned.inherited, 1);
+    assert.strictEqual(cloned.poisoned, undefined);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned, '__proto__'), true);
+    assert.deepStrictEqual(Object.getOwnPropertyDescriptor(cloned, '__proto__'), {
+      value: {poisoned: true},
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    assert.notStrictEqual(cloned['__proto__'], obj['__proto__']);
+  });
+
+  it('preserves own __proto__ on Object.create(null)', function() {
+    var obj = Object.create(null);
+    Object.defineProperty(obj, '__proto__', {
+      value: {isAdmin: true},
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    var cloned = R.clone(obj);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned), null);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned, '__proto__'), true);
+    assert.strictEqual(cloned.isAdmin, undefined);
+    assert.deepStrictEqual(cloned['__proto__'], {isAdmin: true});
+    assert.notStrictEqual(cloned['__proto__'], obj['__proto__']);
+  });
+
+  it('handles circular reference inside own __proto__ property', function() {
+    var obj = {safe: 1};
+    Object.defineProperty(obj, '__proto__', {
+      value: obj,
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    var cloned = R.clone(obj);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned, '__proto__'), true);
+    assert.strictEqual(cloned.safe, 1);
+    assert.strictEqual(cloned['__proto__'], cloned);
+    assert.notStrictEqual(cloned, obj);
+  });
+
+  it('preserves primitive and null own __proto__ values', function() {
+    var nullProtoVal = JSON.parse('{"__proto__":null,"safe":1}');
+    var clonedNull = R.clone(nullProtoVal);
+    assert.strictEqual(Object.getPrototypeOf(clonedNull), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(clonedNull, '__proto__'), true);
+    assert.strictEqual(clonedNull['__proto__'], null);
+    assert.strictEqual(clonedNull.safe, 1);
+
+    var strProtoVal = JSON.parse('{"__proto__":"x"}');
+    var clonedStr = R.clone(strProtoVal);
+    assert.strictEqual(Object.getPrototypeOf(clonedStr), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(clonedStr, '__proto__'), true);
+    assert.strictEqual(clonedStr['__proto__'], 'x');
+  });
+
+  it('does not invoke __proto__ setter during shallow _clone', function() {
+    var obj = JSON.parse('{"__proto__":{"isAdmin":true}}');
+    var cloned = _clone(obj, false);
+
+    assert.strictEqual(Object.getPrototypeOf(cloned), Object.prototype);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(cloned, '__proto__'), true);
+    assert.strictEqual(cloned.isAdmin, undefined);
+    assert.strictEqual(Object.prototype.isAdmin, undefined);
+    assert.deepStrictEqual(Object.getOwnPropertyDescriptor(cloned, '__proto__'), {
+      value: obj['__proto__'],
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+    assert.strictEqual(cloned['__proto__'], obj['__proto__']);
+  });
 });
