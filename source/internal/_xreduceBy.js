@@ -1,6 +1,6 @@
 import _clone from './_clone.js';
-import _has from './_has.js';
 import _xfBase from './_xfBase.js';
+import keys from '../keys.js';
 
 
 function XReduceBy(valueFn, valueAcc, keyFn, xf) {
@@ -12,14 +12,18 @@ function XReduceBy(valueFn, valueAcc, keyFn, xf) {
 }
 XReduceBy.prototype['@@transducer/init'] = _xfBase.init;
 XReduceBy.prototype['@@transducer/result'] = function(result) {
-  var key;
-  for (key in this.inputs) {
-    if (_has(key, this.inputs)) {
-      result = this.xf['@@transducer/step'](result, this.inputs[key]);
-      if (result['@@transducer/reduced']) {
-        result = result['@@transducer/value'];
-        break;
-      }
+  var inputKeys = keys(this.inputs);
+  if (typeof Object.getOwnPropertySymbols === 'function') {
+    var symbols = Object.getOwnPropertySymbols(this.inputs);
+    if (symbols.length) {
+      inputKeys = inputKeys.concat(symbols);
+    }
+  }
+  for (var idx = 0; idx < inputKeys.length; idx += 1) {
+    result = this.xf['@@transducer/step'](result, this.inputs[inputKeys[idx]]);
+    if (result['@@transducer/reduced']) {
+      result = result['@@transducer/value'];
+      break;
     }
   }
   this.inputs = null;
