@@ -33,6 +33,24 @@ describe('assocPath', function() {
     eq(obj2, {a: {b: 42}});
   });
 
+  it('keeps the remaining path when a nested getter changes the original', function() {
+    var path = ['a', 'b', 'name'];
+    var obj = {a: {get b() {
+      path[2] = 'other';
+      return {};
+    }}};
+    eq(R.assocPath(path, 'Sam', obj), {a: {b: {name: 'Sam'}}});
+  });
+
+  it('sets the current key if reading it empties the remaining path', function() {
+    var path = ['a', 'b'];
+    var obj = {get a() {
+      path.length = 1;
+      return {};
+    }};
+    eq(R.assocPath(path, 42, obj), {a: 42});
+  });
+
   it('empty path replaces the whole object', function() {
     eq(R.assocPath([], 3, {a: 1, b: 2}), 3);
   });
