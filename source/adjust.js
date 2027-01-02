@@ -9,6 +9,11 @@ import _curry3 from './internal/_curry3.js';
  *
  * When `idx < -list.length || idx >= list.length`, the original list is returned.
  *
+ * Negative indices count from the end of the list: `-1` is the last element.
+ * If `R.findIndex` returns `-1` because no element matches, passing that result
+ * directly to `adjust` would modify the last element of a nonempty list.
+ * Check for `-1` before calling `adjust`.
+ *
  * @func
  * @memberOf R
  * @since v0.14.0
