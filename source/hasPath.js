@@ -24,9 +24,13 @@ import isNil from './isNil.js';
  *      R.hasPath(['a', 'b'], {a: {b: undefined}}); // => true
  *      R.hasPath(['a', 'b'], {a: {c: 2}});         // => false
  *      R.hasPath(['a', 'b'], {});                  // => false
+ *      R.hasPath([], {a: {b: 2}});                // => true
  */
 var hasPath = _curry2(function hasPath(_path, obj) {
-  if (_path.length === 0 || isNil(obj)) {
+  if (_path.length === 0) {
+    return true;
+  }
+  if (isNil(obj)) {
     return false;
   }
   var val = obj;
