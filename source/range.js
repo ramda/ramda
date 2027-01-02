@@ -30,6 +30,10 @@ var range = _curry2(function range(from, to) {
     result[idx] = idx + from;
     idx += 1;
   }
+  // Rounding can make one or more trailing values reach the exclusive bound.
+  while (result.length > 0 && result[result.length - 1] >= to) {
+    result.pop();
+  }
   return result;
 });
 export default range;
