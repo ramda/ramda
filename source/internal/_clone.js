@@ -12,12 +12,13 @@ import type from '../type.js';
  */
 export default function _clone(value, deep, map) {
 
-  map || (map = new _ObjectMap());
-
   // this avoids the slower switch with a quick if decision removing some milliseconds in each run.
   if (_isPrimitive(value)) {
     return value;
   }
+
+  // Track objects by identity without reading their properties to build a cache key.
+  map || (map = typeof WeakMap === 'function' ? new WeakMap() : new _ObjectMap());
 
   var copy = function copy(copiedValue) {
     // Check for circular and same references on the object graph and return its corresponding clone.
@@ -94,60 +95,19 @@ function _isPrimitive(param) {
   return param == null || (type != 'object' && type != 'function');
 }
 
+// Reference cache for environments without WeakMap.
 function _ObjectMap() {
-  this.map = {};
-  this.length = 0;
+  this.entries = [];
 }
 
 _ObjectMap.prototype.set = function(key, value) {
-  var hashedKey = this.hash(key);
-
-  var bucket = this.map[hashedKey];
-  if (!bucket) {
-    this.map[hashedKey] = bucket = [];
-  }
-
-  bucket.push([key, value]);
-  this.length += 1;
-};
-
-_ObjectMap.prototype.hash = function(key) {
-  var hashedKey = [];
-  for (var value in key) {
-    hashedKey.push(Object.prototype.toString.call(key[value]));
-  }
-  return hashedKey.join();
+  this.entries.push([key, value]);
 };
 
 _ObjectMap.prototype.get = function(key) {
-
-  /**
-   * depending on the number of objects to be cloned is faster to just iterate over the items in the map just because the hash function is so costly,
-   * on my tests this number is 180, anything above that using the hash function is faster.
-   */
-  if (this.length <= 180) {
-
-    for (var p in this.map) {
-      var bucket = this.map[p];
-
-      for (var i = 0; i < bucket.length; i += 1) {
-        var element = bucket[i];
-        if (element[0] === key) {return element[1];}
-      }
-
+  for (var i = 0; i < this.entries.length; i += 1) {
+    if (this.entries[i][0] === key) {
+      return this.entries[i][1];
     }
-    return;
   }
-
-  var hashedKey = this.hash(key);
-  var bucket = this.map[hashedKey];
-
-  if (!bucket) {return;}
-
-  for (var i = 0; i < bucket.length; i += 1) {
-    var element = bucket[i];
-    if (element[0] === key) {return element[1];}
-  }
-
 };
-
