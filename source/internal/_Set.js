@@ -1,5 +1,9 @@
+import _equalsHash from './_equalsHash.js';
 import _includes from './_includes.js';
 
+
+// a short scan is faster than a hash
+var MAX_UNHASHED = 8;
 
 function _Set() {
   /* globals Set */
@@ -35,7 +39,7 @@ _Set.prototype.has = function(item) {
 //
 function hasOrAdd(item, shouldAdd, set) {
   var type = typeof item;
-  var prevSize, newSize;
+  var bucket, prevSize, newSize;
   switch (type) {
     case 'string':
     case 'number':
@@ -149,6 +153,17 @@ function hasOrAdd(item, shouldAdd, set) {
       // reduce the search size of heterogeneous sets by creating buckets
       // for each type.
       type = Object.prototype.toString.call(item);
+      bucket = set._items[type];
+      if (bucket && bucket.length > MAX_UNHASHED) {
+        // from now on, this type has a bucket for each hash
+        set._items[type] = null;
+        for (var idx = 0; idx < bucket.length; idx += 1) {
+          set.add(bucket[idx]);
+        }
+      }
+      if (set._items[type] === null) {
+        type += _equalsHash(item);
+      }
       if (!(type in set._items)) {
         if (shouldAdd) {
           set._items[type] = [item];
