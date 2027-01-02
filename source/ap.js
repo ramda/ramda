@@ -1,7 +1,25 @@
 import _concat from './internal/_concat.js';
 import _curry2 from './internal/_curry2.js';
+import _isArray from './internal/_isArray.js';
 import _reduce from './internal/_reduce.js';
 import map from './map.js';
+
+
+function apList(applyF, applyX) {
+  // A custom reduce method may retain earlier accumulators.
+  if (!_isArray(applyF)) {
+    return _reduce(function(acc, f) { return _concat(acc, map(f, applyX)); }, [], applyF);
+  }
+
+  return _reduce(function(acc, f) {
+    var values = map(f, applyX) || [];
+    var len = values.length;
+    for (var i = 0; i < len; i += 1) {
+      acc.push(values[i]);
+    }
+    return acc;
+  }, [], applyF);
+}
 
 
 /**
@@ -38,7 +56,7 @@ var ap = _curry2(function ap(applyF, applyX) {
         ? applyF.ap(applyX)
         : typeof applyF === 'function'
           ? function(x) { return applyF(x)(applyX(x)); }
-          : _reduce(function(acc, f) { return _concat(acc, map(f, applyX)); }, [], applyF)
+          : apList(applyF, applyX)
   );
 });
 export default ap;

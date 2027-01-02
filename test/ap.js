@@ -10,6 +10,25 @@ describe('ap', function() {
     eq(R.ap([mult2, plus3], [1, 2, 3]), [2, 4, 6, 4, 5, 6]);
   });
 
+  it('keeps mapped arrays nested and in function order', function() {
+    eq(R.ap([R.of(Array), R.repeat(R.__, 2)], [1, 2]), [[1], [2], [1, 1], [2, 2]]);
+    eq(R.ap([mult2, plus3], []), []);
+    eq(R.ap([], [1, 2]), []);
+  });
+
+  it('preserves intermediate results retained by a custom reduce method', function() {
+    var functions = {
+      reduce: function(step, initial) {
+        var first = step(initial, mult2);
+        var result = step(first, plus3);
+        eq(initial, []);
+        eq(first, [2, 4]);
+        return result;
+      }
+    };
+    eq(R.ap(functions, [1, 2]), [2, 4, 4, 5]);
+  });
+
   it('interprets ((->) r) as an applicative', function() {
     var f = function(r) {
       return function(a) {
