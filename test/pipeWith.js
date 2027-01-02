@@ -15,6 +15,18 @@ describe('pipeWith', function() {
     eq(f('10', 2)([1, 2, 3]), [2, 4, 6]);
   });
 
+  it('passes the calling context to the transformer', function() {
+    function addOffset(value) {
+      return value + this.offset;
+    }
+    var addTwice = R.pipeWith(function(f, value) {
+      return f.call(this, value);
+    }, [addOffset, addOffset]);
+
+    eq(addTwice.call({offset: 2}, 1), 5);
+    eq(addTwice.call({offset: 3}, 1), 7);
+  });
+
   it('performs left-to-right function while not nil result', function() {
     var isOdd = R.flip(R.modulo)(2);
     var pipeWhenNotNil = R.pipeWith(function(f, res) {

@@ -39,11 +39,12 @@ var pipeWith = _curry2(function pipeWith(xf, list) {
   var tailList = tail(list);
 
   return _arity(headList.length, function() {
+    var context = this;
     return _reduce(
       function(result, f) {
-        return xf.call(this, f, result);
+        return xf.call(context, f, result);
       },
-      headList.apply(this, arguments),
+      headList.apply(context, arguments),
       tailList
     );
   });
