@@ -10,6 +10,10 @@ import slice from './slice.js';
  *
  * Dispatches to the `take` method of the second argument, if present.
  *
+ * For strings, `n` counts UTF-16 code units, not Unicode code points or
+ * grapheme clusters. Taking part of a surrogate pair can produce an
+ * ill-formed string.
+ *
  * @func
  * @memberOf R
  * @since v0.1.0
@@ -27,6 +31,7 @@ import slice from './slice.js';
  *      R.take(3, ['foo', 'bar', 'baz']); //=> ['foo', 'bar', 'baz']
  *      R.take(4, ['foo', 'bar', 'baz']); //=> ['foo', 'bar', 'baz']
  *      R.take(3, 'ramda');               //=> 'ram'
+ *      R.take(1, '\uD83D\uDE00');      //=> '\uD83D'
  *
  *      const personnel = [
  *        'Dave Brubeck',

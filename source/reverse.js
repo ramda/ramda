@@ -3,8 +3,11 @@ import _isString from './internal/_isString.js';
 
 
 /**
- * Returns a new list or string with the elements or characters in reverse
- * order.
+ * Returns a new list with its elements reversed, or a string with its UTF-16
+ * code units reversed.
+ *
+ * For strings, this does not reverse Unicode code points or grapheme clusters.
+ * Reversing a surrogate pair can produce an ill-formed string.
  *
  * @func
  * @memberOf R
@@ -25,6 +28,7 @@ import _isString from './internal/_isString.js';
  *      R.reverse('ab');       //=> 'ba'
  *      R.reverse('a');        //=> 'a'
  *      R.reverse('');         //=> ''
+ *      R.reverse('\uD83D\uDE00'); //=> '\uDE00\uD83D'
  */
 var reverse = _curry1(function reverse(list) {
   return _isString(list)
