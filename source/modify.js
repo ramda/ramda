@@ -14,7 +14,7 @@ import modifyPath from './modifyPath.js';
  * @since v0.28.0
  * @category Object
  * @sig Idx -> (v -> v) -> {k: v} -> {k: v}
- * @param {String|Number} prop The property to be modified.
+ * @param {String|Number|Symbol} prop The property to be modified.
  * @param {Function} fn The function to apply to the property.
  * @param {Object} object The object to be transformed.
  * @return {Object} The transformed object.
