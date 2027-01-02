@@ -14,6 +14,15 @@ describe('median', function() {
     eq(R.median([7, 2, 10, 9]), 8);
   });
 
+  it('avoids overflow when averaging large middle values', function() {
+    eq(R.median([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE);
+    eq(R.median([-1e308, -1.4e308, 0, -1.2e308]), -1.1e308);
+  });
+
+  it('preserves subnormal middle values', function() {
+    eq(R.median([Number.MIN_VALUE, Number.MIN_VALUE]), Number.MIN_VALUE);
+  });
+
   it('returns NaN for an empty list', function() {
     eq(R.identical(NaN, R.median([])), true);
   });

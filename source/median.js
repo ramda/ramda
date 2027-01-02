@@ -26,8 +26,14 @@ var median = _curry1(function median(list) {
   }
   var width = 2 - len % 2;
   var idx = (len - width) / 2;
-  return mean(Array.prototype.slice.call(list, 0).sort(function(a, b) {
+  var middle = Array.prototype.slice.call(list, 0).sort(function(a, b) {
     return a < b ? -1 : a > b ? 1 : 0;
-  }).slice(idx, idx + width));
+  }).slice(idx, idx + width);
+  var result = mean(middle);
+  // Halving first avoids overflow, but can round tiny values down to zero.
+  if (width === 2 && (result === Infinity || result === -Infinity)) {
+    return middle[0] / 2 + middle[1] / 2;
+  }
+  return result;
 });
 export default median;
