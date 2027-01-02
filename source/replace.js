@@ -1,4 +1,6 @@
+import _cloneRegExp from './internal/_cloneRegExp.js';
 import _curry3 from './internal/_curry3.js';
+import _isRegExp from './internal/_isRegExp.js';
 
 
 /**
@@ -26,6 +28,6 @@ import _curry3 from './internal/_curry3.js';
  *      R.replace(/foo/g, 'bar', 'foo foo foo'); //=> 'bar bar bar'
  */
 var replace = _curry3(function replace(regex, replacement, str) {
-  return str.replace(regex, replacement);
+  return str.replace(_isRegExp(regex) ? _cloneRegExp(regex) : regex, replacement);
 });
 export default replace;

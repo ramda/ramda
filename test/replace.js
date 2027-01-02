@@ -12,4 +12,11 @@ describe('replace', function() {
     eq(R.replace(/\d+/g, 'num', '1 2 three'), 'num num three');
   });
 
+  it('is referentially transparent', function() {
+    var pattern = /a/y;
+    eq(R.replace(pattern, 'b', 'aa'), 'ba');
+    eq(pattern.lastIndex, 0);
+    eq(R.replace(pattern, 'b', 'aa'), 'ba');
+  });
+
 });
