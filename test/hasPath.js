@@ -63,8 +63,10 @@ describe('hasPath', function() {
     eq(R.hasPath(['toString'], bob), false);
   });
 
-  it('returns false for non-objects', function() {
-    eq(R.hasPath([], obj), false);
+  it('returns true for the empty path', function() {
+    eq(R.hasPath([], obj), true);
+    eq(R.hasPath([], null), true);
+    eq(R.hasPath([], undefined), true);
   });
 
   it('tests paths on non-objects', function() {
