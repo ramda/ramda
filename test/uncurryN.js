@@ -63,6 +63,61 @@ describe('uncurryN', function() {
     eq(R.uncurryN(2, R.add)(10, 20), 30);
   });
 
+  it('stops invoking once depth arguments have been consumed', function() {
+    var invoked = false;
+    var makeThunk = function(a, b) {
+      return function() {
+        invoked = true;
+        return a + b;
+      };
+    };
+    var thunk = R.uncurryN(2, makeThunk)(1, 2);
+    eq(invoked, false);
+    eq(typeof thunk, 'function');
+    eq(thunk(), 3);
+
+    var f1 = function(a, b) {
+      return function(c) {
+        return function(d) {
+          return a + b + c + d;
+        };
+      };
+    };
+    eq(R.uncurryN(2, f1)(1, 2)(3)(4), 10);
+    eq(R.uncurryN(3, f1)(1, 2, 3)(4), 10);
+
+    var f2 = function(a) {
+      return function(b, c) {
+        return function(d) {
+          return a + b + c + d;
+        };
+      };
+    };
+    eq(R.uncurryN(3, f2)(1, 2, 3)(4), 10);
+  });
+
+  it('forwards extra arguments when a multi-argument function reaches depth', function() {
+    var f1 = function(a, b) {
+      return a + b + (arguments[2] || 0);
+    };
+    eq(R.uncurryN(2, f1)(1, 2, 3), 6);
+
+    var f2 = function(a, b) {
+      return function(c) {
+        return a + b + c + (arguments[1] || 0);
+      };
+    };
+    eq(R.uncurryN(3, f2)(1, 2, 3, 4), 10);
+
+    var f3 = function(a, b) {
+      var extra = arguments[2];
+      return function(c) {
+        return [a, b, extra, c];
+      };
+    };
+    eq(R.uncurryN(2, f3)(1, 2, 3)(4), [1, 2, 3, 4]);
+  });
+
   it('returns a function that supports R.__ placeholder', function() {
     var g = R.uncurryN(3, a3);
     var _ = R.__;

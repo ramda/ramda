@@ -30,8 +30,10 @@ var uncurryN = _curry2(function uncurryN(depth, fn) {
     var value = fn;
     var idx = 0;
     var endIdx;
-    while (currentDepth <= depth && typeof value === 'function') {
-      endIdx = currentDepth === depth ? arguments.length : idx + value.length;
+    while (currentDepth <= depth && idx < depth && typeof value === 'function') {
+      endIdx = (currentDepth === depth || idx + value.length >= depth)
+        ? arguments.length
+        : idx + value.length;
       value = value.apply(this, Array.prototype.slice.call(arguments, idx, endIdx));
       currentDepth += 1;
       idx = endIdx;
