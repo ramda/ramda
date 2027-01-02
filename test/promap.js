@@ -35,6 +35,16 @@ describe('promap', function() {
     eq(is1337Change.run(data), true);
   });
 
+  it('dispatches to each profunctor when used as a transducer', function() {
+    var inputs = [Pair(R.inc, R.dec), Costar(R.sum), R.identity];
+    var result = R.into([], R.promap(R.inc, R.negate), inputs);
+
+    eq(result[0].left(2), -4);
+    eq(result[0].right(2), -2);
+    eq(result[1].run([1, 2]), -5);
+    eq(result[2](2), -3);
+  });
+
   it('composes two functions, f and g, before and after the final function respectively', function() {
     var decodeChar = R.promap(charCodeAt, fromCharCode, R.add(-8));
     var decodeString = R.promap(R.split(''), R.join(''), R.map(decodeChar));
