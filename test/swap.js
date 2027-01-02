@@ -63,6 +63,13 @@ describe('swap', function() {
     eq(R.swap('b', 'a', {a: 1, b: 2}), {a: 2, b: 1});
   });
 
+  it('swaps numeric object keys without changing the input', function() {
+    var input = {1: 'first', 2: 'second'};
+    eq(R.swap(1, 2, input), {1: 'second', 2: 'first'});
+    eq(R.swap('1', 2, input), {1: 'second', 2: 'first'});
+    eq(input, {1: 'first', 2: 'second'});
+  });
+
   it('does nothing when property names are not defined', function() {
     eq(R.swap('a', 'b', {a: 1}), {a: 1});
     eq(R.swap('a', 'b', {b: 2}), {b: 2});
