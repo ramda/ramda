@@ -1,3 +1,5 @@
+var assert = require('assert');
+
 var R = require('../source/index.js');
 var eq = require('./shared/eq.js');
 
@@ -30,6 +32,21 @@ describe('evolve', function() {
     var object   = {first: 1, nested: {second: 2, third: 3}};
     var expected = {first: 1, nested: {second: 1, third: 4}};
     eq(R.evolve(transf, object), expected);
+  });
+
+  it('does not recurse into an Error even when it has enumerable properties', function() {
+    var error = new Error('timeout');
+    error.status = {code: 503};
+    var transf = {status: {code: R.inc}};
+
+    assert.strictEqual(R.evolve(transf, error), error);
+    assert.strictEqual(R.evolve({failure: transf}, {failure: error}).failure, error);
+    eq(R.evolve(transf, {status: error.status}), {status: {code: 504}});
+  });
+
+  it('applies a transformation function to an Error property', function() {
+    var object = {failure: new Error('timeout')};
+    eq(R.evolve({failure: R.prop('message')}, object), {failure: 'timeout'});
   });
 
   it('ignores primitive value transformations', function() {
